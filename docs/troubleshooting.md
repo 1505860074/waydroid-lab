@@ -46,6 +46,10 @@ weston 13 的 x11 后端在窗口被关掉时**自己正常退出（rc=0）**。
 > 想恢复「崩溃自动恢复」的旧行为：单元 `Restart=` 改回 `on-failure`，
 > 并把 `lib/weston-run.sh` 末尾的 `exit 0` 改回 `exit 1`。
 
+> ⚠️ 改 `weston-run.sh` 时不要在它运行中原地改：bash 会继续从文件里往后读，
+> 可能读到改了一半的内容，直接报「未找到命令 / 未绑定的变量」并退出
+> （2026-12-10 14:00 实测踩过）。改完先 `systemctl --user restart waydroid-weston`。
+
 ---
 
 ## 2. 进 TarsLink「打点」就卡死（2026-12-10 现场分析）
