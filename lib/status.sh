@@ -1,0 +1,48 @@
+# shellcheck shell=bash
+# status.sh —— 一眼看全：单元 / 会话 / 显示 / 链路
+
+status_main() {
+    local u r w
+    echo "== 单元 =="
+    for u in waydroid-weston waydroid-ui waydroid-lab-network waydroid-health.timer; do
+        printf '  %-26s %s\n' "$u" "$(systemctl --user is-active "$u" 2>/dev/null)"
+    done
+    printf '  %-26s %s\n' waydroid-container "$(systemctl is-active waydroid-container 2>/dev/null)"
+
+    echo
+    echo "== 会话 =="
+    "$WAYDROID_BIN" status 2>/dev/null | sed 's/^/  /' || echo "  waydroid status 失败"
+
+    echo
+    echo "== 显示 =="
+    if [ -S "$XDG_RUNTIME_DIR/$SOCK" ]; then
+        echo "  socket:  $XDG_RUNTIME_DIR/$SOCK（在）"
+    else
+        echo "  socket:  $XDG_RUNTIME_DIR/$SOCK（不在）"
+    fi
+    if have xdotool; then
+        w=$(xdotool search --class weston 2>/dev/null | head -1)
+        echo "  窗口:    ${w:-无}"
+    fi
+    r=$(systemctl --user show waydroid-weston -p Environment --value 2>/dev/null \
+        | tr ' ' '\n' | sed -n 's/^RENDERER=//p')
+    echo "  渲染:    ${r:-pixman（默认）}"
+
+    echo
+    echo "== 真实地址链路 =="
+    ip route show 10.42.0.201/32 2>/dev/null | sed 's/^/  /'
+    ip route show 10.88.61.252/32 2>/dev/null | sed 's/^/  /'
+    ip neigh show proxy 2>/dev/null | grep -E '10\.42\.0\.201|10\.88\.61\.252' | sed 's/^/  /' \
+        || echo "  （无定点代理 ARP）"
+}
+
+logs_main() {
+    local units=("$@")
+    [ ${#units[@]} -eq 0 ] && units=(waydroid-weston waydroid-ui waydroid-lab-network waydroid-health)
+    local args=() u
+    for u in "${units[@]}"; do args+=(-u "$u"); done
+    journalctl --user "${args[@]}" -n 80 --no-pager
+    echo
+    echo "== 换网时的链路重建日志（/var/log/waydroid-lab-dispatcher.log）=="
+    asroot tail -20 /var/log/waydroid-lab-dispatcher.log 2>/dev/null || echo "（无）"
+}

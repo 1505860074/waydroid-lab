@@ -1,0 +1,19 @@
+[Unit]
+Description=Waydroid container real-IP link (10.42.0.201 / 10.88.61.252)
+Documentation=file://__WDL_ROOT__/README.md
+After=waydroid-ui.service
+Wants=waydroid-ui.service
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=SKIP_SESSION_CHECK=1
+# 等容器 netns 出现（waydroid-container.service 可能比本单元晚）
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 60); do [ -n "$(sudo -n lxc-info -P /var/lib/waydroid/lxc -n waydroid -p 2>/dev/null)" ] && exit 0; sleep 2; done; echo "waydroid 容器未就绪"; exit 1'
+ExecStart=__WDL_ROOT__/bin/wdl _net-up-all
+ExecStop=__WDL_ROOT__/bin/wdl _net-down-all
+TimeoutStartSec=180
+
+[Install]
+WantedBy=graphical-session.target

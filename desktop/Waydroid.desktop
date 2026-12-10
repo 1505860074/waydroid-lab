@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Waydroid
+GenericName=Android Container
+Comment=启动虚拟系统（容器 + 显示层 + 真实地址链路）
+Exec=__WDL_ROOT__/bin/wdl up
+Icon=waydroid
+Terminal=false
+Categories=X-WayDroid-App;Utility;
+
+[Desktop Action stop]
+Name=Stop Waydroid
+Exec=__WDL_ROOT__/bin/wdl down
+Icon=waydroid

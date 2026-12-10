@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# wdl —— 虚拟系统（Waydroid + TarsLink）唯一入口
+#
+# 设计原则：
+#   1) 只用这一个命令，子命令对应一类动作；不再记一堆 waydroid-*.sh 的名字。
+#   2) 所有路径都从本文件推出（WDL_ROOT），项目可以整体搬走，只要重跑 install.sh。
+#   3) 以 "_" 开头的子命令是 systemd 用的内部入口，人不直接调。
+set -uo pipefail
+
+ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+export WDL_ROOT="$ROOT"
+# shellcheck source=../lib/common.sh
+. "$ROOT/lib/common.sh"
+
+usage() {
+    cat <<'EOF'
+wdl —— 虚拟系统（Waydroid + TarsLink）管理入口
+
+日常
+  wdl up [包名]            按需起整套：容器 → weston → UI → 真实地址链路 →（可选）app 到前台
+  wdl down                 停整套（weston / UI / 链路 / 容器一并停，释放内存）
+  wdl status               一眼看全：单元、会话、socket、窗口、链路
+  wdl logs [单元名]        看日志（默认四件套）
+
+排障
+  wdl doctor               现场快照（宿主 + 安卓：logcat / ANR / tombstone / SurfaceFlinger）
+  wdl trace [分钟]         盯着现场，检测到图形栈重启或会话掉线就立刻抓快照（打点卡死用这个）
+  wdl app list             列已装安卓应用
+  wdl app launch <包名>    拉起 app 并确认到前台
+
+网络
+  wdl net up               挂两条真实地址链路（10.42.0.201 / 10.88.61.252）
+  wdl net down [--rm-bridge]
+  wdl net verify           无机器人时用 netns 冒充机器人做端到端验收
+
+维护
+  wdl renderer gl|pixman   切换 weston 渲染后端（gl 流畅、pixman 稳且可截图）
+  wdl fix-desktop          把 waydroid 生成的桌面入口指回本项目 shim
+  wdl install | uninstall  安装/卸载到当前用户（软链、systemd、桌面、NM dispatcher）
+
+示例
+  wdl up com.tars.link     点图标等价操作
+  wdl trace 10             复现打点卡死，10 分钟窗口内自动抓现场
+EOF
+}
+
+cmd=${1:-help}
+shift || true
+
+case "$cmd" in
+    up)            . "$ROOT/lib/display.sh";  display_up "$@" ;;
+    down)          . "$ROOT/lib/display.sh";  display_down "$@" ;;
+    renderer)      . "$ROOT/lib/display.sh";  renderer_main "$@" ;;
+    status)        . "$ROOT/lib/status.sh";   status_main "$@" ;;
+    logs)          . "$ROOT/lib/status.sh";   logs_main "$@" ;;
+    doctor)        . "$ROOT/lib/doctor.sh";   doctor_main "$@" ;;
+    trace)         . "$ROOT/lib/doctor.sh";   trace_main "$@" ;;
+    net)           . "$ROOT/lib/net.sh";      net_main "$@" ;;
+    app)           . "$ROOT/lib/app.sh";      app_main "$@" ;;
+    fix-desktop)   . "$ROOT/lib/fix-desktop.sh"; fix_desktop "$@" ;;
+    install|uninstall) exec "$ROOT/$cmd.sh" "$@" ;;
+
+    # ---- systemd / dispatcher 内部入口（不要手调）----
+    _weston)       exec "$ROOT/lib/weston-run.sh" ;;
+    _health)       exec "$ROOT/lib/health.sh" ;;
+    _fix-window)   . "$ROOT/lib/fix-window.sh"; fix_window "$@" ;;
+    _net-up-all)   exec "$ROOT/lib/net-up-all.sh" ;;
+    _net-down-all) exec "$ROOT/lib/net-down-all.sh" ;;
+    _shim)         exec "$ROOT/lib/shim.sh" "$@" ;;
+
+    help|-h|--help|"") usage ;;
+    *) die "未知子命令: $cmd（wdl help）" ;;
+esac

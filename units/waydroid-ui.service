@@ -1,0 +1,22 @@
+[Unit]
+Description=Waydroid full UI (Wayland client on weston)
+Documentation=file://__WDL_ROOT__/README.md
+After=waydroid-weston.service
+Requires=waydroid-weston.service
+# 只用 Requires（weston 不在时 UI 起不来），不要 BindsTo：
+# BindsTo 会在 weston 退出时把 UI 永久停掉，weston 自动重启后 UI 也不会回来。
+PartOf=graphical-session.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Environment=DISPLAY=:1
+Environment=XAUTHORITY=/run/user/1000/gdm/Xauthority
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=WAYLAND_DISPLAY=waydroid-weston
+ExecStart=/usr/bin/waydroid show-full-ui
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

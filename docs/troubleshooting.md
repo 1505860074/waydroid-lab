@@ -1,0 +1,171 @@
+# 排障手册
+
+## 0. 先做这一步
+
+```bash
+wdl status                 # 现状
+wdl trace 10               # 复现前开，冻结点自动抓现场
+wdl doctor                 # 手动抓一次（.runtime/reports/<时间戳>/）
+```
+
+报告里有：宿主内存/swap/IO 压力、单元状态、日志、安卓 logcat、SurfaceFlinger、
+最新 ANR 与 tombstone 头 80 行。**卡死这种问题没有现场就不要猜。**
+
+---
+
+## 1. 关窗口 1–2 秒又弹出一个新窗口（2026-12-10 已修）
+
+### 现象与证据
+
+```
+13:43:23 weston 启动
+13:43:26 [wd-weston] weston 自行退出 rc=0（按失败处理，交给 systemd 重启）
+13:43:26 waydroid-weston.service: Failed with result 'exit-code'
+13:43:28 Scheduled restart job, restart counter is at 3
+```
+
+### 根因
+
+weston 13 的 x11 后端在窗口被关掉时**自己正常退出（rc=0）**。
+旧 `waydroid-weston-run.sh` 收尾无条件 `exit 1`，于是 systemd 认为失败 →
+`Restart=on-failure` + `RestartSec=2` 立刻拉起新窗口。
+
+旧版本来想用「xdotool 连续 5 秒找不到窗口」判定关窗，但 weston 是**立刻**退出的，
+进程一死循环就结束，永远攒不满 5 秒——那段判断实际是死代码。
+
+### 现在的判据
+
+| 情况 | 判定 | 结果 |
+|---|---|---|
+| 窗口出现过 + `rc=0` | 用户关窗 | 停 UI/链路/容器，`exit 0`，不再拉起 |
+| 连续 5 秒窗口消失但进程还在 | 用户关窗（兜底） | 同上 |
+| `rc≠0`（SIGSEGV / SIGKILL / 启动失败） | 崩溃 | `exit 1`，systemd 2 秒后重启 |
+
+---
+
+## 2. 进 TarsLink「打点」就卡死（2026-12-10 现场分析）
+
+### 结论
+
+**不是 App 卡住，是安卓图形栈崩了在整机重启。**
+
+### 证据链
+
+```
+1) /data/tombstones/tombstone_26、28（03:28–03:29、05:40–05:43 各一对）
+     #01 hwcomposer.waydroid.so (hwc_wayland_thread+410) → abort
+
+2) /data/tombstones/tombstone_27（surfaceflinger）
+     setLayerGenericMetadata → HIDL return_status::assertOk
+     Abort message: Status(EX_TRANSACTION_FAILED): 'DEAD_OBJECT'
+   （composer 已死，SF 下一次 present 就 abort）
+
+3) /data/anr/anr_2026-12-10-02-2x（6 份，每 36 秒一份，system_server 看门狗）
+     "main" 线程卡在：
+       ServiceManagerShim::waitForService("SurfaceFlinger")
+       ← ComposerService::connectLocked()
+       ← DisplayManagerService.<init>
+       ← SystemServer.startBootstrapServices
+   = 安卓正在启动，但 SurfaceFlinger 一直没注册上 → 启动卡住 → watchdog
+
+4) App 自己的日志目录时间线（= 每次启动时间）
+   02:29 → 02:56 → 03:07 → 03:29 → 03:36 → 04:04 → 04:07 → 04:08 → 04:09 → 04:36
+   其中 04:04–04:09 五分钟连开五次 = 崩溃-重开在打转
+```
+
+关键判断依据：**TarsLink 自己没有任何 ANR / tombstone**，崩的是 composer 和 surfaceflinger。
+屏幕停在最后一帧，是因为 SF 已经死了、没人再合成新帧。
+
+### 触发源（按可能性排序，需复现验证）
+
+1. **weston 被重启**（关窗 bug / 健康检查 / 崩溃）→ 容器里 composer 的 Wayland 连接断开 → abort。
+   这条和「关窗又弹出来」是同一个根，所以先修关窗。
+2. 打点页面渲染负载高，在 pixman 软合成 + 内存压力下触到同一 abort。
+3. 宿主机内存/swap 压力（实测 swap 用 14.8G、IO 阻塞 full 4.7%）把渲染链路拖死。
+
+### 复现与取证
+
+```bash
+wdl up com.tars.link
+wdl trace 10          # 另开一个终端，然后进打点
+```
+
+`wdl trace` 每 2 秒检查会话与 surfaceflinger PID，一旦 PID 变化（= 图形栈崩过）或会话掉线，
+立即把宿主 + 安卓现场落到 `.runtime/reports/`。
+
+### 候选缓解（按优先级）
+
+1. `wdl renderer gl` 后用 `wdl down && wdl up`（硬加速合成，降 CPU；`xwd` 截图会变白但人眼正常）；
+2. 打点时不要用 `Super+←/→` 平铺、不要拖边框（见第 4 节）；
+3. 给机器留内存：关掉 Chrome/Firefox/飞书这类大户，或给容器加 `lxc.cgroup2.memory.max`（有 OOM 风险）；
+4. 确认健康检查没有在反复重启 UI（`wdl logs waydroid-health`）。
+
+---
+
+## 3. 拖窗口边框 → 安卓重启
+
+窗口尺寸变化 → Wayland 输出尺寸变化 → 安卓 `surfaceflinger` 在 `createOutputLayer` 崩 → 整机重启。
+
+已修：`lib/fix-window.sh` 给 weston 的 X11 窗口设 `WM_NORMAL_HINTS` 的 min=max=1280x800
+（`waydroid-weston` 的 `ExecStartPost` + 健康检查兜底）。
+
+仍可能触发（本质都是改尺寸）：
+
+- `Super+←/→` 平铺/分屏（mutter 会无视尺寸提示）；
+- `Alt+F8` 键盘拉伸；
+- 直接改显示器分辨率。
+
+想要「怎么缩放都不影响安卓」，只能换显示通路：weston headless + wayvnc。
+
+---
+
+## 4. 已知坑（本机实测）
+
+1. **ufw 会挡容器**：`deny (routed)` + `deny (incoming)` 会让容器拿不到 DHCP、也上不了网。
+   需要：`ufw allow in on waydroid0 to any port 67 proto udp`、`port 53`、
+   `ufw route allow in on waydroid0 out on enp2s0`（wlo1 同理）、`ufw allow in on waydroid0`。
+2. **TarsLink 只有 arm64-v8a**：x86_64 镜像直装会 `INSTALL_FAILED_NO_MATCHING_ABIS`，需要 libndk 转译层。
+   代价是 arm 代码在 CPU 上转译执行，重计算页面会明显更慢。
+3. **`waydroid app install` 不可用**（要 binder 平台服务，会话 FROZEN 时静默失败）：
+   用 `wdl app install <apk>`（内部走 `pm install -r -g`）。
+4. **`waydroid shell` 需要 root**：`sudo waydroid shell -- ...`；少了 `--` 参数会被 waydroid 自己吃掉。
+5. **窗口空白 ≠ 没显示**：GL 渲染时 `xwd` 截图是白的，人眼正常；要截图验证用 pixman。
+6. **容器 freeze**：没有 UI 客户端时容器会 freeze（`suspend_action=freeze`），看起来像卡住；
+   保持 `waydroid-ui` 在跑即可。
+7. **容器重建后 `.201/.252` 会丢**：veth 是容器 netns 里的运行时对象，LXC 配置会被 waydroid 覆盖。
+   由 `waydroid-lab-network.service` + NM dispatcher 自动补；手动补 `wdl net up`。
+8. **`wlo1` 若是 AP 模式**（本机自己开热点、地址 10.42.0.1）会和机器人 AP 撞地址，
+   此时 `ping 10.42.0.1` 通的是本机。验收前确认：
+   `nmcli -t -f DEVICE,STATE,CONNECTION dev | grep wlo1`。
+9. **App 写日志报 `errno=13`**（EACCES），Unity 侧误报「磁盘空间不足 code=6601」——
+   waydroid scoped storage 限制，功能正常，但 App 的 log 目录里文件永远是 0 字节。
+
+---
+
+## 5. 怎么读现场文件
+
+| 文件 | 看什么 |
+|---|---|
+| `/data/anr/anr_*` | 第一行 `Subject:`（谁被卡住）；`"main"` 线程栈（卡在哪个调用） |
+| `/data/tombstones/tombstone_*` | `Cmdline:`（谁崩的）、`signal`/`Abort message`、`backtrace` 前 3 帧 |
+| `logcat -b crash -d` | Java 层崩溃/ANR 上下文 |
+| `/data/system/dropbox/` | `system_server_wtf@*`（系统级异常记录） |
+| `journalctl --user -u waydroid-weston` | weston 启动/退出/重启次数（`NRestarts`） |
+
+常用命令：
+
+```bash
+wdl doctor
+sudo waydroid shell -- ls -la /data/anr /data/tombstones | tail
+sudo waydroid shell -- dumpsys SurfaceFlinger | head -40    # 看 HWC composition / GLES
+systemctl --user show waydroid-weston -p NRestarts
+```
+
+---
+
+## 6. 性能与内存
+
+- 默认 `pixman` 软合成：稳、可截图，但吃 CPU；`gl` 走 iris 硬加速。
+- 容器**没有内存上限**，安卓里 `top` 看到的是宿主内存。
+- 宿主机 swap 长期打满时，任何图形操作都可能被拖到看起来像卡死；
+  先 `free -h`、`cat /proc/pressure/io` 看一眼再归因。

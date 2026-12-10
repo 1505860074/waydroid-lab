@@ -1,0 +1,9 @@
+[Unit]
+Description=Waydroid health check (display layer / session / real-IP links)
+Documentation=file://__WDL_ROOT__/README.md
+
+[Service]
+Type=oneshot
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=WAYLAND_DISPLAY=waydroid-weston
+ExecStart=__WDL_ROOT__/bin/wdl _health

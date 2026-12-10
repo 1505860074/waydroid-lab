@@ -1,0 +1,20 @@
+[Unit]
+Description=Weston (X11 backend) for Waydroid display
+Documentation=file://__WDL_ROOT__/README.md
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=DISPLAY=:1
+Environment=XAUTHORITY=/run/user/1000/gdm/Xauthority
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+ExecStart=__WDL_ROOT__/bin/wdl _weston
+# 窗口起来后钉死尺寸（否则拖边框会触发 surfaceflinger 崩溃 → 安卓重启）
+ExecStartPost=__WDL_ROOT__/bin/wdl _fix-window 1280 800
+# 关窗由 weston-run.sh 以 0 退出（不重启）；只有崩溃才重启
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target
