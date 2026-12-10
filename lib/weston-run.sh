@@ -4,8 +4,8 @@
 # 策略（2026-12-10 定）：
 #   * 用户关窗口：weston 13 的 x11 后端会自己正常退出（rc=0）→ 停 UI/链路/容器，exit 0。
 #   * weston 崩溃（rc≠0）→ **也不自动重启**（单元 Restart=no），只记录日志后 exit 0。
-#     默认保留容器：下次 wdl up 只需重建会话（约 15 秒），不必冷启动 43 秒；
-#     想让崩溃也整套停掉：CRASH_TEARDOWN=1。
+#     UI 会随 weston 停（Requires），会话与容器随之停，下次 wdl up 是冷启动（约 43 秒）；
+#     CRASH_TEARDOWN=1 会额外显式撤链路/容器。
 #
 # 历史坑：
 #   - 旧版收尾无条件 exit 1，导致「关一次弹一次」；
@@ -71,7 +71,7 @@ fi
 
 log "weston 崩溃退出 rc=$rc → 不自动重启（Restart=no）"
 if [ "${CRASH_TEARDOWN:-0}" = "1" ]; then
-    log "CRASH_TEARDOWN=1：崩溃后整套停掉"
+    log "CRASH_TEARDOWN=1：崩溃后显式撤链路/容器"
     systemctl --user stop waydroid-ui waydroid-lab-network 2>/dev/null
     asroot systemctl stop waydroid-container 2>/dev/null
 fi

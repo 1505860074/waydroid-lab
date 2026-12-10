@@ -61,7 +61,8 @@ lib/weston-run.sh：SEEN=1 且 rc=0 → 判定用户关闭
 ```
 
 对比：weston 崩溃（rc≠0）→ 只记日志、`exit 0`；单元 `Restart=no` 也不会拉起。
-默认保留容器，重新 `wdl up` 只需重建会话（约 15 秒）。想让崩溃也整套停掉：`CRASH_TEARDOWN=1`。
+默认不撤链路/容器（UI 会随 weston 停，会话与容器随之停，重启是冷启动约 43 秒）；
+`CRASH_TEARDOWN=1` 会在崩溃时额外显式停 UI / 链路 / 容器。
 
 ## 单元依赖
 

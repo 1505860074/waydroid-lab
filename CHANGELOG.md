@@ -20,8 +20,8 @@
 ### 改
 
 - **weston 崩溃也不自动重启**（按需求）：`waydroid-weston-run.sh` 崩溃分支改为记录日志后
-  `exit 0`，单元 `Restart=no`。崩溃默认保留容器，下次 `wdl up` 约 15 秒重建会话；
-  `CRASH_TEARDOWN=1` 可让崩溃也整套停掉。
+  `exit 0`，单元 `Restart=no`。UI 随 weston 停 → 会话与容器也停，
+  下次 `wdl up` 冷启动约 43 秒；`CRASH_TEARDOWN=1` 额外显式撤链路/容器。
 
 ### 新增
 
