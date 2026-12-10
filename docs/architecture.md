@@ -60,7 +60,8 @@ lib/weston-run.sh：SEEN=1 且 rc=0 → 判定用户关闭
   └─ exit 0  →  Restart=on-failure 不触发，窗口不会自己回来
 ```
 
-对比：weston 崩溃（rc≠0）→ `exit 1` → 2 秒后 systemd 重启，UI 随之恢复。
+对比：weston 崩溃（rc≠0）→ 只记日志、`exit 0`；单元 `Restart=no` 也不会拉起。
+默认保留容器，重新 `wdl up` 只需重建会话（约 15 秒）。想让崩溃也整套停掉：`CRASH_TEARDOWN=1`。
 
 ## 单元依赖
 

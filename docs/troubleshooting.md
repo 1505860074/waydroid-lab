@@ -39,7 +39,12 @@ weston 13 的 x11 后端在窗口被关掉时**自己正常退出（rc=0）**。
 |---|---|---|
 | 窗口出现过 + `rc=0` | 用户关窗 | 停 UI/链路/容器，`exit 0`，不再拉起 |
 | 连续 5 秒窗口消失但进程还在 | 用户关窗（兜底） | 同上 |
-| `rc≠0`（SIGSEGV / SIGKILL / 启动失败） | 崩溃 | `exit 1`，systemd 2 秒后重启 |
+| `rc≠0`（SIGSEGV / SIGKILL / 启动失败） | 崩溃 | 只记录，`exit 0`，**不自动拉起**（`Restart=no`） |
+
+> 2026-12-10 起：崩溃也不自动重启。默认保留容器（下次 `wdl up` 约 15 秒重建会话）；
+> 想让崩溃也整套停掉，给单元加 `Environment=CRASH_TEARDOWN=1`。
+> 想恢复「崩溃自动恢复」的旧行为：单元 `Restart=` 改回 `on-failure`，
+> 并把 `lib/weston-run.sh` 末尾的 `exit 0` 改回 `exit 1`。
 
 ---
 

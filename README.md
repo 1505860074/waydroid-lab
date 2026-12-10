@@ -15,8 +15,9 @@ wdl up com.tars.link    # 起整套并确认 TarsLink 到前台（冷启动约 4
 wdl down                # 全停（含容器，释放内存）
 ```
 
-关窗口 = 停整套（`waydroid-weston-run.sh` 判定用户关闭后以 0 退出，systemd 不再拉起）；
-只有 weston **崩溃**（rc≠0）才会 2 秒后自动恢复。
+关窗口 = 停整套（`waydroid-weston-run.sh` 判定后以 0 退出）；
+**weston 崩溃也不自动拉起**（单元 `Restart=no`）。想再用就 `wdl up`——
+崩溃时容器默认保留，重建会话约 15 秒；关窗时连容器一起停，冷启动约 43 秒。
 
 ## 命令
 
@@ -50,7 +51,7 @@ docs/                架构、排障（崩溃链怎么读）
 
 | 单元 | 作用 | 重启策略 |
 |---|---|---|
-| `waydroid-weston.service` | X11 上叠 weston（Wayland 合成器），给安卓当显示后端 | `on-failure`：关窗不重启，崩溃才重启 |
+| `waydroid-weston.service` | X11 上叠 weston（Wayland 合成器），给安卓当显示后端 | `Restart=no`：关窗、崩溃都不拉起，手动 `wdl up` |
 | `waydroid-ui.service` | `waydroid show-full-ui`，桌面上那个安卓窗口 | `on-failure`；`Requires=weston`（不用 BindsTo） |
 | `waydroid-lab-network.service` | veth + 真实地址 + 定点代理 ARP + 策略路由 | oneshot，随 UI 起 |
 | `waydroid-health.service/.timer` | 每分钟查 weston/UI/会话/容器内 wdv1+wdv3 | 带 180 秒修复防抖 |

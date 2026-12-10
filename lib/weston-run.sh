@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # weston-run.sh —— waydroid-weston.service 的 ExecStart
 #
-# 职责：跑 weston(X11 后端)，并**区分**两种情况：
-#   * 用户关窗口：weston 13 的 x11 后端会自己正常退出（rc=0）→ 停 UI/链路/容器，exit 0，
-#     systemd 不再拉起（Restart=on-failure 只对非 0 生效）。
-#   * weston 崩溃（rc≠0）→ exit 1，交给 systemd 2 秒后重启。
+# 策略（2026-12-10 定）：
+#   * 用户关窗口：weston 13 的 x11 后端会自己正常退出（rc=0）→ 停 UI/链路/容器，exit 0。
+#   * weston 崩溃（rc≠0）→ **也不自动重启**（单元 Restart=no），只记录日志后 exit 0。
+#     默认保留容器：下次 wdl up 只需重建会话（约 15 秒），不必冷启动 43 秒；
+#     想让崩溃也整套停掉：CRASH_TEARDOWN=1。
 #
-# 历史坑（2026-12-10）：
+# 历史坑：
 #   - 旧版收尾无条件 exit 1，导致「关一次弹一次」；
 #   - 旧版想用「xdotool 连续 5 秒找不到窗口」判定关窗，但 weston 是立刻退出的，
 #     进程一死循环就结束，永远攒不满 5 秒，那段判断实际是死代码。
@@ -68,5 +69,12 @@ if [ "$CLOSED" = 1 ] || { [ "$SEEN" = 1 ] && [ "$rc" = 0 ]; }; then
     exit 0
 fi
 
-log "weston 异常退出 rc=$rc（按崩溃处理）→ 交给 systemd 重启"
-exit 1
+log "weston 崩溃退出 rc=$rc → 不自动重启（Restart=no）"
+if [ "${CRASH_TEARDOWN:-0}" = "1" ]; then
+    log "CRASH_TEARDOWN=1：崩溃后整套停掉"
+    systemctl --user stop waydroid-ui waydroid-lab-network 2>/dev/null
+    asroot systemctl stop waydroid-container 2>/dev/null
+fi
+# 一律 0 退出：即使单元里误配成 Restart=always 也不会被拉起。
+# 真正的「不重启」由 waydroid-weston.service 的 Restart=no 兜底。
+exit 0
