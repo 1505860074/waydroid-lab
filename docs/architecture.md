@@ -57,7 +57,7 @@ weston 进程自己正常退出 rc=0
 lib/weston-run.sh：SEEN=1 且 rc=0 → 判定用户关闭
   ├─ systemctl --user stop waydroid-ui waydroid-lab-network
   ├─ sudo systemctl stop waydroid-container（释放内存）
-  └─ exit 0  →  Restart=on-failure 不触发，窗口不会自己回来
+  └─ exit 0  →  Restart=no / on-failure 都不触发，窗口不会自己回来
 ```
 
 对比：weston 崩溃（rc≠0）→ 只记日志、`exit 0`；单元 `Restart=no` 也不会拉起。

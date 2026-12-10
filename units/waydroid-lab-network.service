@@ -2,7 +2,6 @@
 Description=Waydroid container real-IP link (10.42.0.201 / 10.88.61.252)
 Documentation=file://__WDL_ROOT__/README.md
 After=waydroid-ui.service
-Wants=waydroid-ui.service
 PartOf=graphical-session.target
 
 [Service]

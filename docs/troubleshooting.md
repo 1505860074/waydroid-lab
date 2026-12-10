@@ -47,6 +47,10 @@ weston 13 的 x11 后端在窗口被关掉时**自己正常退出（rc=0）**。
 > 想恢复「崩溃自动恢复」的旧行为：单元 `Restart=` 改回 `on-failure`，
 > 并把 `lib/weston-run.sh` 末尾的 `exit 0` 改回 `exit 1`。
 
+> 同一策略也应用到了 `waydroid-ui.service`（`Restart=no`）：它带 `Requires=weston`，
+> 一旦自动重启就会把 weston 一起拉起来，表现为「安卓又自己回到 weston 窗口里」。
+> `waydroid-lab-network.service` 也去掉了 `Wants=waydroid-ui`，避免重启链路时连带拉起显示层。
+
 > ⚠️ 改 `weston-run.sh` 时不要在它运行中原地改：bash 会继续从文件里往后读，
 > 可能读到改了一半的内容，直接报「未找到命令 / 未绑定的变量」并退出
 > （2026-12-10 14:00 实测踩过）。改完先 `systemctl --user restart waydroid-weston`。
@@ -112,20 +116,59 @@ wdl trace 10          # 另开一个终端，然后进打点
 
 ---
 
-## 3. 拖窗口边框 → 安卓重启
+## 3. 拖窗口边框 / 平铺 → 安卓重启（2026-12-10 找到真因并修复）
 
-窗口尺寸变化 → Wayland 输出尺寸变化 → 安卓 `surfaceflinger` 在 `createOutputLayer` 崩 → 整机重启。
+```
+窗口尺寸变化
+   │
+   ▼
+Wayland 输出尺寸变化
+   │
+   ▼
+安卓 composer (hwcomposer.waydroid.so) dump core
+   │
+   ▼
+surfaceflinger abort（DEAD_OBJECT）→ Android 整机重启
+   │
+   ▼
+屏幕停在最后一帧 / 过一会儿「重新进入 weston」
+```
 
-已修：`lib/fix-window.sh` 给 weston 的 X11 窗口设 `WM_NORMAL_HINTS` 的 min=max=1280x800
-（`waydroid-weston` 的 `ExecStartPost` + 健康检查兜底）。
+### 之前为什么没挡住
 
-仍可能触发（本质都是改尺寸）：
+旧 `fix-window.sh` 用 `xprop -f WM_NORMAL_HINTS 32i -set ...` 设 min=max。
+`xprop` 只能写 `INTEGER` / `ATOM` / `STRING` 类型，而 `WM_NORMAL_HINTS` 必须是
+**`WM_SIZE_HINTS`** 类型 —— 写完之后属性变成 `WM_NORMAL_HINTS(INTEGER)`，
+mutter 直接忽略，尺寸锁**从未生效**。实测：
 
-- `Super+←/→` 平铺/分屏（mutter 会无视尺寸提示）；
-- `Alt+F8` 键盘拉伸；
-- 直接改显示器分辨率。
+```
+设锁后：WM_NORMAL_HINTS(INTEGER) = 48, 0, 0, 1280, 800, ...
+_NET_WM_ALLOWED_ACTIONS = … _NET_WM_ACTION_RESIZE, _NET_WM_ACTION_MAXIMIZE_HORZ …
+xdotool windowsize 1000x700  →  真的变成 1000x700   ← 锁是空的
+```
 
-想要「怎么缩放都不影响安卓」，只能换显示通路：weston headless + wayvnc。
+### 现在怎么修的
+
+改成调用 Xlib 的 `XSetWMNormalHints`（`lib/x11-sizehints.py`，python3 ctypes，无额外依赖）。
+实测同一套动作：
+
+```
+WM_NORMAL_HINTS(WM_SIZE_HINTS):
+    program specified minimum size: 1280 by 800
+    program specified maximum size: 1280 by 800
+_NET_WM_ALLOWED_ACTIONS = MOVE, MINIMIZE, CHANGE_DESKTOP, CLOSE, ABOVE, BELOW
+                          （RESIZE / MAXIMIZE / FULLSCREEN 都没了）
+xdotool windowsize 1000x700  →  仍然是 1280x800   （被钳住）
+```
+
+生效时机：`waydroid-weston.service` 的 `ExecStartPost`，以及健康检查每分钟兜底。
+
+### 仍然可能绕过的操作
+
+- 直接改显示器分辨率/缩放（`xrandr`、GNOME 显示设置）；
+- 用 `wmctrl -e`/`xrandr` 之类在窗口层面强推（会被钳，但值得留意）。
+
+想要「怎么缩放都不影响安卓」，只能换显示通路：weston headless 固定输出 + wayvnc。
 
 ---
 

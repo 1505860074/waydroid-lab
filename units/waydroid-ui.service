@@ -6,7 +6,10 @@ Requires=waydroid-weston.service
 # 只用 Requires（weston 不在时 UI 起不来），不要 BindsTo：
 # BindsTo 会在 weston 退出时把 UI 永久停掉，weston 自动重启后 UI 也不会回来。
 PartOf=graphical-session.target
-StartLimitIntervalSec=0
+# 2026-12-10：按「崩溃也不自动拉起」的约定，Restart=no。
+# Requires= 意味着任何一次 start/restart waydroid-ui 都会顺带拉起 weston，
+# 所以这条 Restart 一旦是 on-failure，就成了「安卓自己重新进入 weston」的通道。
+Restart=no
 
 [Service]
 Type=simple
@@ -15,8 +18,6 @@ Environment=XAUTHORITY=/run/user/1000/gdm/Xauthority
 Environment=XDG_RUNTIME_DIR=/run/user/1000
 Environment=WAYLAND_DISPLAY=waydroid-weston
 ExecStart=/usr/bin/waydroid show-full-ui
-Restart=on-failure
-RestartSec=5
 
 [Install]
 WantedBy=graphical-session.target

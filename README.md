@@ -53,7 +53,7 @@ docs/                架构、排障（崩溃链怎么读）
 | 单元 | 作用 | 重启策略 |
 |---|---|---|
 | `waydroid-weston.service` | X11 上叠 weston（Wayland 合成器），给安卓当显示后端 | `Restart=no`：关窗、崩溃都不拉起，手动 `wdl up` |
-| `waydroid-ui.service` | `waydroid show-full-ui`，桌面上那个安卓窗口 | `on-failure`；`Requires=weston`（不用 BindsTo） |
+| `waydroid-ui.service` | `waydroid show-full-ui`，桌面上那个安卓窗口 | `Restart=no`；`Requires=weston`（不用 BindsTo） |
 | `waydroid-lab-network.service` | veth + 真实地址 + 定点代理 ARP + 策略路由 | oneshot，随 UI 起 |
 | `waydroid-health.service/.timer` | 每分钟查 weston/UI/会话/容器内 wdv1+wdv3 | 带 180 秒修复防抖 |
 
@@ -78,7 +78,7 @@ docs/                架构、排障（崩溃链怎么读）
 
 - 「关窗 1–2 秒又弹出来」的成因与修复（rc=0 被当成崩溃）；
 - 「打点卡死」= composer → surfaceflinger → 安卓重启 的崩溃链，以及怎么读 tombstone / ANR；
-- 拖窗口边框 → 安卓重启（尺寸变化打崩 surfaceflinger）。
+- 拖窗口边框 → 安卓重启（尺寸变化打崩 surfaceflinger）——已用真正的 `WM_SIZE_HINTS` 锁住（见排障第 3 节）。
 
 ```bash
 wdl trace 10      # 复现前先开这个，冻结点上自动抓现场
