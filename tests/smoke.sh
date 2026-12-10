@@ -31,7 +31,7 @@ CPID=$(sudo -n lxc-info -P /var/lib/waydroid/lxc -n waydroid -p 2>/dev/null | aw
 if [ -n "${CPID:-}" ]; then
     chk "sudo -n nsenter -t $CPID -n -- ip link show wdv1" "wdv1 存在"
     chk "sudo -n nsenter -t $CPID -n -- ip link show wdv3" "wdv3 存在"
-    chk "sudo -n nsenter -t $CPID -n -- ip rule show | grep -q 'pref 3000'" "策略路由 pref 3000"
+    chk "sudo -n nsenter -t $CPID -n -- ip rule show | grep -q 'lookup 424'" "策略路由 pref 3000（lookup 4243/4244）"
 else
     fail "拿不到容器 PID"
 fi

@@ -31,9 +31,10 @@ container_pid() {
 unit_active() { systemctl --user is-active --quiet "$1" 2>/dev/null; }
 
 # 容器内执行（带超时，避免卡死时把调用方一起拖死）
+# 注意：不能写成 `timeout … asroot …`——asroot 是 shell 函数，timeout 没法执行函数（rc=127）。
 csh() {
     local t=${CSH_TIMEOUT:-10}
-    timeout "$t" asroot "$WAYDROID_BIN" shell -- "$@" 2>/dev/null
+    timeout "$t" sudo -n "$WAYDROID_BIN" shell -- "$@" 2>/dev/null
 }
 
 report_dir() {

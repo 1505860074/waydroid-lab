@@ -61,6 +61,7 @@ doctor_capture() {
 
     log "现场已保存: $dir"
     printf '%s\n' "$dir"
+    return 0
 }
 
 # 盯现场：每 2 秒看一次会话与 surfaceflinger PID，异常即抓快照
