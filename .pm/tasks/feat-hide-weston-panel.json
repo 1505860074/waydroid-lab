@@ -1,0 +1,21 @@
+{
+  "title": "隐藏 Weston 顶栏面板",
+  "status": "done",
+  "priority": "P1",
+  "branch": "feat/hide-weston-panel",
+  "base": "main",
+  "opened": "2026-12-21T12:38:05+08:00",
+  "updated": "2026-12-21T12:38:48+08:00",
+  "desc": "隐藏 Weston 顶栏面板",
+  "desc_chars": 14,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "CHANGELOG.md",
+    "lib/weston-run.sh",
+    "weston.ini"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

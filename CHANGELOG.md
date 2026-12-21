@@ -64,3 +64,8 @@
 - **修复**：宿主新增仅匹配 `iif wdb1` 的策略路由（表 4250 → `10.88.60.0/23 dev enp2s0`），
   固化进 `net-up.sh` / `net-down.sh` / `net-heal-rules.sh`；`wdl status`、`tests/smoke.sh`、
   排障第 9 节同步更新。
+
+### 改：隐藏 Weston 顶栏面板
+
+- 新增 `weston.ini`：`[shell] panel-position=none`，隐藏 desktop-shell 自带的终端图标 + 时钟面板。
+- `lib/weston-run.sh` 启动 weston 时显式传 `--config="$WDL_ROOT/weston.ini"`，配置随仓库管理。

@@ -4,10 +4,11 @@
     "path": ".",
     "role": "",
     "lang": {
-      "shell": 0.62,
+      "shell": 0.61,
       "other": 0.22,
       "docs": 0.12,
-      "python": 0.04
+      "python": 0.04,
+      "config": 0.02
     },
     "summary": "",
     "children": [
@@ -21,13 +22,13 @@
       "units"
     ],
     "children_hash": "cc660a3a9c2e",
-    "file_count": 50
+    "file_count": 51
   },
   "dirs": [
     {
       "path": ".",
       "role": "",
-      "file_count": 50,
+      "file_count": 51,
       "summary": "",
       "files": [
         {
@@ -46,7 +47,7 @@
           "path": "CHANGELOG.md",
           "role": "",
           "core": false,
-          "lines": 66
+          "lines": 71
         },
         {
           "path": "README.md",
@@ -65,6 +66,12 @@
           "role": "",
           "core": true,
           "lines": 91
+        },
+        {
+          "path": "weston.ini",
+          "role": "",
+          "core": false,
+          "lines": 6
         }
       ],
       "rest": ""
@@ -277,7 +284,7 @@
           "path": "lib/weston-run.sh",
           "role": "",
           "core": true,
-          "lines": 80
+          "lines": 81
         },
         {
           "path": "lib/x11-sizehints.py",

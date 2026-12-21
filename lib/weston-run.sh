@@ -30,6 +30,7 @@ window_present() {
 }
 
 /usr/bin/weston --backend=x11-backend.so --renderer="$RENDERER" --socket="$SOCK" \
+    --config="$WDL_ROOT/weston.ini" \
     --width=1280 --height=800 --idle-time=0 &
 WPID=$!
 
