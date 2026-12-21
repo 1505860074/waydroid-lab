@@ -2,7 +2,7 @@
 # net-down.sh —— 完整回退 net-up.sh 做的所有系统侧改动（单链路，参数化）。
 # 用法: net-down.sh [--rm-bridge]
 #   BR=wdb0 GIP=10.42.0.201 SUBNET=10.42.0.0/24 UPIF=wlo1 VHOST=wdv0 STATE=/run/waydroid-lab.state
-#   BR=wdb1 GIP=10.88.61.252 SUBNET=10.88.60.0/23 UPIF=enp2s0 VHOST=wdv2 STATE=/run/waydroid-lab-wired.state
+#   BR=wdb1 GIP=10.88.62.252 SUBNET=10.88.62.0/23 EXTRA_SUBNETS=10.88.60.0/23 UPIF=enp2s0 VHOST=wdv2 STATE=/run/waydroid-lab-wired.state
 set -uo pipefail
 
 BR=${BR:-wdb0}
@@ -42,6 +42,15 @@ fi
 if asroot ufw status 2>/dev/null | grep -q "状态： 激活\|Status: active"; then
     asroot ufw route delete allow in on "$UPIF" out on "$BR" >/dev/null 2>&1 || true
     asroot ufw route delete allow in on "$BR" out on "$UPIF" >/dev/null 2>&1 || true
+fi
+
+# 4b. SSH 握手保护代理重定向 + 放行
+SSH_GUARD_PORT=${SSH_GUARD_PORT:-12222}
+asroot iptables -t nat -D PREROUTING -i "$BR" -p tcp --dport 22 \
+    -j REDIRECT --to-ports "$SSH_GUARD_PORT" 2>/dev/null || true
+if asroot ufw status 2>/dev/null | grep -q "状态： 激活\|Status: active"; then
+    asroot ufw delete allow in on "$BR" from "$GIP" to any port "$SSH_GUARD_PORT" proto tcp \
+        >/dev/null 2>&1 || true
 fi
 
 # 5. 可选：删 bridge（wdb0 是 12-09 之前 tarslab 留下的空桥，默认保留）

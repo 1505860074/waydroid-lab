@@ -19,27 +19,36 @@ wdl —— 虚拟系统（Waydroid + TarsLink）管理入口
 日常
   wdl up [包名]            按需起整套：容器 → weston → UI → 真实地址链路 →（可选）app 到前台
   wdl down                 停整套（weston / UI / 链路 / 容器一并停，释放内存）
-  wdl status               一眼看全：单元、会话、socket、窗口、链路
+  wdl status               一眼看全：单元、会话、socket、窗口、链路、策略路由、SSH 代理
   wdl logs [单元名]        看日志（默认四件套）
+
+TarsLink / 安卓侧
+  wdl app list             列已装安卓应用
+  wdl app launch <包名>    拉起 app 并确认到前台
+  wdl app install <apk> [--sha256 <hash>]
+                           安装/升级 APK（force-stop → pm install -r -g → 校验版本 → 清临时文件）
+  wdl app sync-urdf <本地目录> <型号> [包名]
+                           把 URDF 模型目录同步到 app 的 URDFCache/<型号>/ 并修正属主（默认 com.tars.link）
+  wdl app force-stop <包名> 停掉 app
 
 排障
   wdl doctor               现场快照（宿主 + 安卓：logcat / ANR / tombstone / SurfaceFlinger）
   wdl trace [分钟]         盯着现场，检测到图形栈重启或会话掉线就立刻抓快照（打点卡死用这个）
-  wdl app list             列已装安卓应用
-  wdl app launch <包名>    拉起 app 并确认到前台
 
 网络
-  wdl net up               挂两条真实地址链路（10.42.0.201 / 10.88.61.252）
+  wdl net up               挂两条真实地址链路（10.42.0.201 / 10.88.62.252）
   wdl net down [--rm-bridge]
   wdl net verify           无机器人时用 netns 冒充机器人做端到端验收
+  wdl net heal             只补回容器内被 Android netd 清掉的 pref 3000 策略路由
 
 维护
   wdl renderer gl|pixman   切换 weston 渲染后端（gl 流畅、pixman 稳且可截图）
   wdl fix-desktop          把 waydroid 生成的桌面入口指回本项目 shim
-  wdl install | uninstall  安装/卸载到当前用户（软链、systemd、桌面、NM dispatcher）
+  wdl install | uninstall  安装/卸载到当前用户（软链、systemd、桌面、NM dispatcher、SSH 代理）
 
 示例
   wdl up com.tars.link     点图标等价操作
+  wdl app install ~/下载/TarsLink.apk --sha256 <hash>
   wdl trace 10             复现打点卡死，10 分钟窗口内自动抓现场
 EOF
 }
@@ -66,6 +75,7 @@ case "$cmd" in
     _fix-window)   . "$ROOT/lib/fix-window.sh"; fix_window "$@" ;;
     _net-up-all)   exec "$ROOT/lib/net-up-all.sh" ;;
     _net-down-all) exec "$ROOT/lib/net-down-all.sh" ;;
+    _net-heal-rules) exec "$ROOT/lib/net-heal-rules.sh" ;;
     _shim)         exec "$ROOT/lib/shim.sh" "$@" ;;
 
     help|-h|--help|"") usage ;;

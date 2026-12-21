@@ -77,5 +77,14 @@ if [ -n "${CPID:-}" ]; then
         log "重挂两条真实地址链路"
         systemctl --user restart waydroid-lab-network
     fi
+    # 4b) 容器内 pref 3000 策略路由：netd 可能在容器启动时清掉规则（2026-12-21 实测）。
+    #     丢失后 app 的 UDP 会走 eth0 NAT，机器人回包进不来 → 登录连接超时。
+    #     只补规则，不动 UI/不占修复防抖。
+    "$WDL_ROOT/bin/wdl" net heal 2>/dev/null || true
+fi
+
+# 5) SSH 握手保护代理（系统级常驻服务；不在就拉起）
+if ! systemctl is-active --quiet waydroid-ssh-proxy 2>/dev/null; then
+    asroot systemctl start waydroid-ssh-proxy 2>/dev/null || true
 fi
 exit 0

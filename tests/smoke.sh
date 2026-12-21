@@ -14,6 +14,7 @@ for u in waydroid-weston waydroid-ui waydroid-lab-network; do
     chk "systemctl --user is-active --quiet $u" "$u 在跑"
 done
 chk "systemctl is-active --quiet waydroid-container" "waydroid-container 在跑"
+chk "systemctl is-active --quiet waydroid-ssh-proxy" "waydroid-ssh-proxy 在跑"
 
 echo "== 2) 会话与显示 =="
 chk "/usr/bin/waydroid status | grep -q 'Session:.*RUNNING'" "Session RUNNING"
@@ -22,22 +23,30 @@ chk "xdotool search --class weston | head -1 | grep -q ." "weston 窗口存在"
 
 echo "== 3) 真实地址链路 =="
 chk "ip route show 10.42.0.201/32 | grep -q ." "宿主路由 10.42.0.201/32"
-chk "ip route show 10.88.61.252/32 | grep -q ." "宿主路由 10.88.61.252/32"
+chk "ip route show 10.88.62.252/32 | grep -q ." "宿主路由 10.88.62.252/32"
 chk "ip neigh show proxy | grep -q 10.42.0.201" "定点代理 10.42.0.201"
-chk "ip neigh show proxy | grep -q 10.88.61.252" "定点代理 10.88.61.252"
+chk "ip neigh show proxy | grep -q 10.88.62.252" "定点代理 10.88.62.252"
+chk "sudo -n iptables -t nat -S PREROUTING | grep -q 12222" "SSH guard 12222 重定向存在"
 
 echo "== 4) 容器内 =="
 CPID=$(sudo -n lxc-info -P /var/lib/waydroid/lxc -n waydroid -p 2>/dev/null | awk -F: '{print $2}' | tr -d ' ')
 if [ -n "${CPID:-}" ]; then
     chk "sudo -n nsenter -t $CPID -n -- ip link show wdv1" "wdv1 存在"
     chk "sudo -n nsenter -t $CPID -n -- ip link show wdv3" "wdv3 存在"
-    chk "sudo -n nsenter -t $CPID -n -- ip rule show | grep -q 'lookup 424'" "策略路由 pref 3000（lookup 4243/4244）"
+    chk "sudo -n nsenter -t $CPID -n -- ip rule show | grep -q 'to 10.42.0.0/24 lookup 4243'" "策略路由 10.42.0.0/24 -> 4243"
+    chk "sudo -n nsenter -t $CPID -n -- ip rule show | grep -q 'to 10.88.62.0/23 lookup 4244'" "策略路由 10.88.62.0/23 -> 4244"
+    chk "sudo -n nsenter -t $CPID -n -- ip rule show | grep -q 'to 10.88.60.0/23 lookup 4244'" "策略路由 10.88.60.0/23 -> 4244"
 else
     fail "拿不到容器 PID"
 fi
 
+echo "== 5) 入口与兼容软链 =="
+for f in wdl waydroid waydroid-start.sh waydroid-gui.sh waydroid-lab-up.sh waydroid-lab-up-all.sh waydroid-ssh-proxy.py; do
+    chk "[ -L \"\$HOME/.local/bin/$f\" ]" "~/.local/bin/$f 是软链"
+done
+
 if [ "${1:-}" = "--net" ]; then
-    echo "== 5) 端到端（netns 冒充机器人）=="
+    echo "== 6) 端到端（netns 冒充机器人）=="
     "$ROOT/lib/net-verify.sh"
 fi
 

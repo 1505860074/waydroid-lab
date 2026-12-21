@@ -50,7 +50,7 @@ display_up() {
     #    但 veth 已经随旧 netns 消失。所以必须以「容器里真的有 wdv1/wdv3」为准，
     #    不能只看 unit 状态（2026-12-10 实测踩过：状态 active、链路其实断了）。
     if ! unit_active waydroid-lab-network; then
-        log "挂真实地址链路（10.42.0.201 / 10.88.61.252）"
+        log "挂真实地址链路（10.42.0.201 / 10.88.62.252）"
         systemctl --user start waydroid-lab-network 2>/dev/null || warn "链路单元启动失败，见 wdl logs"
     fi
     local cpid
@@ -61,6 +61,11 @@ display_up() {
         log "容器里缺 wdv1/wdv3（容器重建过），重挂链路"
         systemctl --user restart waydroid-lab-network 2>/dev/null || warn "链路重挂失败，见 wdl logs"
     fi
+
+    # 5a) 容器启动时 Android netd 可能清掉容器内 pref 3000 策略路由（2026-12-21 实测），
+    #     规则一丢 app 的 UDP 会走 eth0 NAT → 机器人回包到不了容器 → 登录连接超时。
+    #     这里立即补一次；之后由 waydroid-health.timer 每分钟兜底。
+    "$WDL_ROOT/bin/wdl" net heal 2>/dev/null || true
 
     # 5b) 健康检查定时器：只在本环境运行期间开，关窗时由 display_down 停掉
     systemctl --user start waydroid-health.timer 2>/dev/null || true

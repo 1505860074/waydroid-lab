@@ -41,3 +41,17 @@
 
 - 「打点卡死」的**触发源**还需用 `wdl trace` 复现一次确认：
   是 weston 重启连带、打点渲染负载、还是宿主内存/IO 压力。
+
+## 2026-12-21 同步线上方案 + 公共仓库化
+
+- **同步 12-15 线上改动**：有线真实地址改为 `10.88.62.252/23`（额外 `10.88.60.0/23`），
+  新增 `lib/waydroid-ssh-proxy.py` 与 `system/waydroid-ssh-proxy.service`；`net-up/net-down`
+  对称加入 12222 SSH guard iptables REDIRECT 与 ufw 放行。
+- **新增 netd 策略路由自愈**：`lib/net-heal-rules.sh`（`wdl net heal`），接入 `wdl up`、
+  `waydroid-health`、`wdl app install`；避免容器启动后 netd 清掉 `pref 3000` 规则导致登录连接超时。
+- **固化 TarsLink 部署链路**：`wdl app install <apk> [--sha256 <hash>]`（force-stop →
+  cp → `pm install -r -g` → 版本校验 → 清临时文件）；新增 `wdl app sync-urdf`、`wdl app force-stop`。
+- **install.sh / uninstall.sh 增强**：依赖检查与 `--bootstrap`；安装/卸载系统级 ssh-proxy 单元；
+  `compat/` 兼容旧命令路径（归档旧的普通文件到 `.legacy/`）；卸载仅删本项目软链，`--purge` 才删数据。
+- **状态/测试/文档**：`wdl status` 增加容器策略路由与 SSH 代理；`tests/smoke.sh` 覆盖新地址与规则；
+  新增 `docs/runbook.md` 与 `docs/verification.md`（2026-12-21 安装/卸载闭环验证），补充排障第 7/8 节。

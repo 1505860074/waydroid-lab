@@ -1,0 +1,367 @@
+{
+  "schema": 1,
+  "root": {
+    "path": ".",
+    "role": "",
+    "lang": {
+      "shell": 0.62,
+      "other": 0.22,
+      "docs": 0.12,
+      "python": 0.04
+    },
+    "summary": "",
+    "children": [
+      "bin",
+      "compat",
+      "desktop",
+      "docs",
+      "lib",
+      "system",
+      "tests",
+      "units"
+    ],
+    "children_hash": "cc660a3a9c2e",
+    "file_count": 50
+  },
+  "dirs": [
+    {
+      "path": ".",
+      "role": "",
+      "file_count": 50,
+      "summary": "",
+      "files": [
+        {
+          "path": ".gitattributes",
+          "role": "",
+          "core": false,
+          "lines": 1
+        },
+        {
+          "path": ".gitignore",
+          "role": "",
+          "core": false,
+          "lines": 9
+        },
+        {
+          "path": "CHANGELOG.md",
+          "role": "",
+          "core": false,
+          "lines": 57
+        },
+        {
+          "path": "README.md",
+          "role": "",
+          "core": false,
+          "lines": 112
+        },
+        {
+          "path": "install.sh",
+          "role": "",
+          "core": true,
+          "lines": 154
+        },
+        {
+          "path": "uninstall.sh",
+          "role": "",
+          "core": true,
+          "lines": 91
+        }
+      ],
+      "rest": ""
+    },
+    {
+      "path": "bin",
+      "role": "",
+      "file_count": 1,
+      "summary": "",
+      "files": [
+        {
+          "path": "bin/wdl",
+          "role": "",
+          "core": false,
+          "lines": 83
+        }
+      ],
+      "rest": ""
+    },
+    {
+      "path": "compat",
+      "role": "",
+      "file_count": 11,
+      "summary": "",
+      "files": [
+        {
+          "path": "compat/waydroid-fix-desktop.sh",
+          "role": "",
+          "core": true,
+          "lines": 5
+        },
+        {
+          "path": "compat/waydroid-fix-window.sh",
+          "role": "",
+          "core": true,
+          "lines": 5
+        },
+        {
+          "path": "compat/waydroid-gui.sh",
+          "role": "",
+          "core": true,
+          "lines": 7
+        },
+        {
+          "path": "compat/waydroid-health.sh",
+          "role": "",
+          "core": true,
+          "lines": 5
+        },
+        {
+          "path": "compat/waydroid-lab-down-all.sh",
+          "role": "",
+          "core": true,
+          "lines": 5
+        },
+        {
+          "path": "compat/waydroid-lab-down.sh",
+          "role": "",
+          "core": true,
+          "lines": 5
+        },
+        {
+          "path": "compat/waydroid-lab-up-all.sh",
+          "role": "",
+          "core": true,
+          "lines": 5
+        },
+        {
+          "path": "compat/waydroid-lab-up.sh",
+          "role": "",
+          "core": true,
+          "lines": 5
+        },
+        {
+          "path": "compat/waydroid-lab-verify.sh",
+          "role": "",
+          "core": true,
+          "lines": 5
+        },
+        {
+          "path": "compat/waydroid-start.sh",
+          "role": "",
+          "core": true,
+          "lines": 5
+        },
+        {
+          "path": "compat/waydroid-weston-run.sh",
+          "role": "",
+          "core": true,
+          "lines": 5
+        }
+      ],
+      "rest": ""
+    },
+    {
+      "path": "desktop",
+      "role": "",
+      "file_count": 1,
+      "summary": "",
+      "files": [
+        {
+          "path": "desktop/Waydroid.desktop",
+          "role": "",
+          "core": false,
+          "lines": 14
+        }
+      ],
+      "rest": ""
+    },
+    {
+      "path": "docs",
+      "role": "",
+      "file_count": 4,
+      "summary": "",
+      "files": [
+        {
+          "path": "docs/architecture.md",
+          "role": "",
+          "core": false,
+          "lines": 99
+        },
+        {
+          "path": "docs/runbook.md",
+          "role": "",
+          "core": false,
+          "lines": 83
+        },
+        {
+          "path": "docs/troubleshooting.md",
+          "role": "",
+          "core": false,
+          "lines": 278
+        },
+        {
+          "path": "docs/verification.md",
+          "role": "",
+          "core": false,
+          "lines": 58
+        }
+      ],
+      "rest": ""
+    },
+    {
+      "path": "lib",
+      "role": "",
+      "file_count": 19,
+      "summary": "",
+      "files": [
+        {
+          "path": "lib/app.sh",
+          "role": "",
+          "core": true,
+          "lines": 107
+        },
+        {
+          "path": "lib/health.sh",
+          "role": "",
+          "core": true,
+          "lines": 90
+        },
+        {
+          "path": "lib/net-down-all.sh",
+          "role": "",
+          "core": true,
+          "lines": 12
+        },
+        {
+          "path": "lib/net-down.sh",
+          "role": "",
+          "core": true,
+          "lines": 61
+        },
+        {
+          "path": "lib/net-heal-rules.sh",
+          "role": "",
+          "core": true,
+          "lines": 35
+        },
+        {
+          "path": "lib/net-up-all.sh",
+          "role": "",
+          "core": true,
+          "lines": 34
+        },
+        {
+          "path": "lib/net-up.sh",
+          "role": "",
+          "core": true,
+          "lines": 131
+        },
+        {
+          "path": "lib/net-verify.sh",
+          "role": "",
+          "core": true,
+          "lines": 99
+        },
+        {
+          "path": "lib/shim.sh",
+          "role": "",
+          "core": true,
+          "lines": 31
+        },
+        {
+          "path": "lib/waydroid-ssh-proxy.py",
+          "role": "",
+          "core": true,
+          "lines": 181
+        },
+        {
+          "path": "lib/weston-run.sh",
+          "role": "",
+          "core": true,
+          "lines": 80
+        },
+        {
+          "path": "lib/x11-sizehints.py",
+          "role": "",
+          "core": true,
+          "lines": 91
+        }
+      ],
+      "rest": "其余 7 个：17 个 sh、2 个 py"
+    },
+    {
+      "path": "system",
+      "role": "",
+      "file_count": 2,
+      "summary": "",
+      "files": [
+        {
+          "path": "system/60-waydroid-lab",
+          "role": "",
+          "core": false,
+          "lines": 14
+        },
+        {
+          "path": "system/waydroid-ssh-proxy.service",
+          "role": "",
+          "core": false,
+          "lines": 11
+        }
+      ],
+      "rest": ""
+    },
+    {
+      "path": "tests",
+      "role": "",
+      "file_count": 1,
+      "summary": "",
+      "files": [
+        {
+          "path": "tests/smoke.sh",
+          "role": "",
+          "core": true,
+          "lines": 55
+        }
+      ],
+      "rest": ""
+    },
+    {
+      "path": "units",
+      "role": "",
+      "file_count": 5,
+      "summary": "",
+      "files": [
+        {
+          "path": "units/waydroid-health.service",
+          "role": "",
+          "core": false,
+          "lines": 9
+        },
+        {
+          "path": "units/waydroid-health.timer",
+          "role": "",
+          "core": false,
+          "lines": 11
+        },
+        {
+          "path": "units/waydroid-lab-network.service",
+          "role": "",
+          "core": false,
+          "lines": 18
+        },
+        {
+          "path": "units/waydroid-ui.service",
+          "role": "",
+          "core": false,
+          "lines": 23
+        },
+        {
+          "path": "units/waydroid-weston.service",
+          "role": "",
+          "core": false,
+          "lines": 20
+        }
+      ],
+      "rest": ""
+    }
+  ]
+}

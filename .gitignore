@@ -2,3 +2,8 @@
 .legacy/
 *.bak
 *.bak-*
+# pm
+.env
+.pm/backup/
+__pycache__/
+*.pyc

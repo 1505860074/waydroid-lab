@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "dirs": {
+    ".": {
+      "hash": "8346423e35c9"
+    },
+    "bin": {
+      "hash": "63ede3f018ac"
+    },
+    "desktop": {
+      "hash": "30845fc79373"
+    },
+    "docs": {
+      "hash": "1a6467c49446"
+    },
+    "lib": {
+      "hash": "3e929243dbdd"
+    },
+    "system": {
+      "hash": "4df9049bd688"
+    },
+    "tests": {
+      "hash": "5716671f9167"
+    },
+    "units": {
+      "hash": "43b2b0eea404"
+    },
+    "compat": {
+      "hash": "17ddd8b26f5c"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Waydroid SSH handshake guard proxy (workaround for TarsLink SSHJ 0.37 KEX race)
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 __WDL_ROOT__/lib/waydroid-ssh-proxy.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

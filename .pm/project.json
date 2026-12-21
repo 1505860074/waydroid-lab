@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "name": "waydroid-lab",
+  "intro": "Waydroid 虚拟系统（TarsLink 模拟器）工程化封装：容器/显示层/真实地址网络/SSH 代理/安装与卸载",
+  "audience": "",
+  "phase": "",
+  "stack": [],
+  "entrypoints": [],
+  "how_to": {
+    "dev": "",
+    "test": "",
+    "deploy": ""
+  },
+  "updated_at": "2026-12-21T11:01:42+08:00",
+  "updated_by": {
+    "commit": "",
+    "model": ""
+  },
+  "lang": "zh"
+}

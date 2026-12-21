@@ -7,6 +7,7 @@ net_main() {
         up)     exec "$WDL_ROOT/lib/net-up-all.sh" "$@" ;;
         down)   exec "$WDL_ROOT/lib/net-down-all.sh" "$@" ;;
         verify) exec "$WDL_ROOT/lib/net-verify.sh" "$@" ;;
-        *)      die "用法: wdl net up | down [--rm-bridge] | verify" ;;
+        heal)   exec "$WDL_ROOT/lib/net-heal-rules.sh" "$@" ;;
+        *)      die "用法: wdl net up | down [--rm-bridge] | verify | heal" ;;
     esac
 }

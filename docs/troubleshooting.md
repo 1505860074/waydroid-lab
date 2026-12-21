@@ -222,3 +222,57 @@ systemctl --user show waydroid-weston -p NRestarts
 - 容器**没有内存上限**，安卓里 `top` 看到的是宿主内存。
 - 宿主机 swap 长期打满时，任何图形操作都可能被拖到看起来像卡死；
   先 `free -h`、`cat /proc/pressure/io` 看一眼再归因。
+
+---
+
+## 7. 容器启动后登录报「连接超时」（2026-12-21 定位）
+
+**现象**：登录页点「连接机器人」后，App 能收到机器人遥测，WebSocket 8788 / KCP 7788 都正常，
+但约 20 秒提示「连接超时，请检查机器人 IP 与网络后重试」；宿主抓包看到 App 的 UDP 9788 源地址是
+`192.168.240.112`（容器 `eth0` NAT 成宿主 IP），机器人回包发到宿主 `:9788` 后进不了容器。
+
+**根因**：容器启动时 Android `netd` 会重刷策略路由表，把 `waydroid-lab-network` 在容器内添加的
+`pref 3000 to 10.88.62.0/23 lookup 4244` 等规则清掉（表 4244 里的路由还在，规则没了）。
+于是 App 的 UDP 9788 落回 `eth0` 默认网络，源地址变成 `192.168.240.112`；KCP 7788 尚可工作，
+但 UDP 9788 的握手 ack 永远收不到（日志里 `GlobalUdpApplication send connection message` 反复重发）。
+
+**修复**：
+- `wdl net heal`（`lib/net-heal-rules.sh`）：只检查并补回 3 条 `pref 3000` 规则；
+- `wdl up` 挂完链路后立即 heal 一次；
+- `waydroid-health.timer` 每分钟检查补回；
+- `wdl app install` 装包前也 heal 一次。
+
+**自检**：
+
+```bash
+wdl status | sed -n '/容器内策略路由/,/SSH/p'
+sudo waydroid shell -- ip rule show | grep '^3000:'
+sudo waydroid shell -- ip route get 10.88.62.136   # 应 dev wdv3 src 10.88.62.252
+```
+
+---
+
+## 8. 首次登录 30 秒超时（X1-336 回退 X-194，2026-12-17 定位）
+
+**现象**：冷启动后第一次登录，登完 30 秒弹「进入主页面超时，请重新连接」退回登录页；
+同进程第二次登录 2～6 秒正常进首页。日志出现：
+
+```
+[URDFLoader] 型号目录 X1-336 未找到可用 URDF，自动回退到默认型号 X-194
+[URDFLoader] STL 加载异常: Index was outside the bounds of the array.
+```
+
+**因果链**：
+1. `AWE_Business_MainEntry` 等待 30 秒内连续 2 帧满足 `IsPresentationReady`；
+2. `X1-336` 无内置/缓存 URDF → 回退内置 `X-194`（29 个 STL，含 8MB+ 大网格）；
+3. Waydroid（x86_64 + ndk_translation + 软渲染）冷启动首次并发解析 STL 时偶发
+   `IndexOutOfRangeException`（不固定文件），失败网格 `sharedMesh == null`；
+4. `URDFLoader.IsVisualReady` 要求所有 `MeshFilter.sharedMesh != null` → 永远 false；
+5. 同时主线程解析/焊接顶点卡顿约 29 秒 → KCP 心跳超时 → 30 秒兜底超时退回登录页。
+
+**结论/规避**：
+- 真机原生 ARM64 + GPU 不会触发 30 秒阈值，这是 App 侧防呆不足 + Waydroid 环境性能问题；
+- 临时：第二次登录即可成功；或用真机 `URDFCache/X1-336` 同步到
+  `~/.local/share/waydroid/data/media/0/Android/data/com.tars.link/files/URDFCache/X1-336/`
+  （`wdl app sync-urdf <本地目录> X1-336`），避免回退到笨重的 `X-194`；
+- 根治需 App 修复：单网格失败不阻塞 `IsVisualReady`、异常打印完整堆栈/文件名、大网格分帧解析。

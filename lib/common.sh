@@ -6,6 +6,7 @@ WDL_ROOT=${WDL_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
 export WDL_ROOT
 WAYDROID_BIN=${WAYDROID_BIN:-/usr/bin/waydroid}
 SOCK=${WDL_SOCK:-waydroid-weston}
+TARS_PKG=${TARS_PKG:-com.tars.link}
 
 # 桌面会话（X11）里这些变量不一定有，统一补齐；已设置的不覆盖。
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/1000}"

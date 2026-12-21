@@ -14,7 +14,7 @@
 #
 # 两条链路共用本脚本，用环境变量区分：
 #   热点: BR=wdb0 GIP=10.42.0.201 SUBNET=10.42.0.0/24 UPIF=wlo1 VHOST=wdv0 VGUEST=wdv1 TABLE=4243
-#   有线: BR=wdb1 GIP=10.88.61.252 SUBNET=10.88.60.0/23 UPIF=enp2s0 VHOST=wdv2 VGUEST=wdv3 TABLE=4244
+#   有线: BR=wdb1 GIP=10.88.62.252 SUBNET=10.88.62.0/23 EXTRA_SUBNETS=10.88.60.0/23 UPIF=enp2s0 VHOST=wdv2 VGUEST=wdv3 TABLE=4244
 #
 # 回退：net-down.sh
 set -euo pipefail
@@ -103,6 +103,24 @@ if asroot ufw status 2>/dev/null | grep -q "状态： 激活\|Status: active"; t
     asroot ufw route allow in on "$UPIF" out on "$BR" >/dev/null 2>&1 || true
     asroot ufw route allow in on "$BR" out on "$UPIF" >/dev/null 2>&1 || true
     log "ufw route: $UPIF <-> $BR 已放行"
+fi
+
+# ------------------------------------------- 4b. SSH 握手保护代理重定向（规避 SSHJ 0.37 竞态）
+# 容器发往任意机器人 22 端口的流量交给 waydroid-ssh-proxy.py 处理：
+# 它先放行机器人 banner，等客户端 KEXINIT 发出后再放行机器人 KEXINIT。
+# 宿主机服务 waydroid-ssh-proxy.service 监听 12222 并用 SO_ORIGINAL_DST 找真实目标。
+SSH_GUARD_PORT=${SSH_GUARD_PORT:-12222}
+if asroot iptables -t nat -C PREROUTING -i "$BR" -p tcp --dport 22 \
+        -j REDIRECT --to-ports "$SSH_GUARD_PORT" 2>/dev/null; then
+    :
+else
+    asroot iptables -t nat -A PREROUTING -i "$BR" -p tcp --dport 22 \
+        -j REDIRECT --to-ports "$SSH_GUARD_PORT"
+    log "SSH guard: $BR :22 -> 127.0.0.1:$SSH_GUARD_PORT"
+fi
+if asroot ufw status 2>/dev/null | grep -q "状态： 激活\|Status: active"; then
+    asroot ufw allow in on "$BR" from "$GIP" to any port "$SSH_GUARD_PORT" proto tcp \
+        comment 'waydroid ssh guard' >/dev/null 2>&1 || true
 fi
 
 # ------------------------------------------------- 5. 自检（不需要机器人也能做的部分）

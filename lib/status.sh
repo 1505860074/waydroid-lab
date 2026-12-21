@@ -31,9 +31,26 @@ status_main() {
     echo
     echo "== 真实地址链路 =="
     ip route show 10.42.0.201/32 2>/dev/null | sed 's/^/  /'
-    ip route show 10.88.61.252/32 2>/dev/null | sed 's/^/  /'
-    ip neigh show proxy 2>/dev/null | grep -E '10\.42\.0\.201|10\.88\.61\.252' | sed 's/^/  /' \
+    ip route show 10.88.62.252/32 2>/dev/null | sed 's/^/  /'
+    ip neigh show proxy 2>/dev/null | grep -E '10\.42\.0\.201|10\.88\.62\.252' | sed 's/^/  /' \
         || echo "  （无定点代理 ARP）"
+
+    echo
+    echo "== 容器内策略路由（pref 3000，丢了会导致登录连接超时）=="
+    local cpid
+    cpid=$(container_pid 2>/dev/null || true)
+    if [ -n "${cpid:-}" ]; then
+        asroot nsenter -t "$cpid" -n -- ip rule show 2>/dev/null | grep '^3000:' | sed 's/^/  /' \
+            || echo "  （无 3000 规则！跑 wdl net heal）"
+    else
+        echo "  （容器未运行）"
+    fi
+
+    echo
+    echo "== SSH 握手保护代理 =="
+    printf '  %-26s %s\n' waydroid-ssh-proxy "$(systemctl is-active waydroid-ssh-proxy 2>/dev/null)"
+    asroot iptables -t nat -S PREROUTING 2>/dev/null | grep 12222 | sed 's/^/  /' \
+        || echo "  （无 12222 重定向）"
 }
 
 logs_main() {
