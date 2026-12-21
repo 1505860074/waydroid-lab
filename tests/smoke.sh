@@ -27,6 +27,8 @@ chk "ip route show 10.88.62.252/32 | grep -q ." "宿主路由 10.88.62.252/32"
 chk "ip neigh show proxy | grep -q 10.42.0.201" "定点代理 10.42.0.201"
 chk "ip neigh show proxy | grep -q 10.88.62.252" "定点代理 10.88.62.252"
 chk "sudo -n iptables -t nat -S PREROUTING | grep -q 12222" "SSH guard 12222 重定向存在"
+chk "ip rule show | grep -q 'to 10.88.60.0/23 iif wdb1 lookup 4250'" "宿主转发策略 wdb1->10.88.60.0/23 (table 4250)"
+chk "ip route show table 4250 | grep -q '10.88.60.0/23 dev enp2s0'" "宿主表 4250: 10.88.60.0/23 走 enp2s0"
 
 echo "== 4) 容器内 =="
 CPID=$(sudo -n lxc-info -P /var/lib/waydroid/lxc -n waydroid -p 2>/dev/null | awk -F: '{print $2}' | tr -d ' ')

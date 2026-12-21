@@ -55,3 +55,12 @@
   `compat/` 兼容旧命令路径（归档旧的普通文件到 `.legacy/`）；卸载仅删本项目软链，`--purge` 才删数据。
 - **状态/测试/文档**：`wdl status` 增加容器策略路由与 SSH 代理；`tests/smoke.sh` 覆盖新地址与规则；
   新增 `docs/runbook.md` 与 `docs/verification.md`（2026-12-21 安装/卸载闭环验证），补充排障第 7/8 节。
+
+### 修：容器访问 10.88.60.143 被 WiFi DHCP /32 路由劫持（12-21 补）
+
+- **现象**：宿主能连 143，但容器里 TarsLink 连不上（`ws://10.88.60.143:8788` 约 6.7 秒超时）。
+- **根因**：WiFi 的 DHCP 下发 `10.88.60.143/32 via 10.88.156.1 dev wlo1`（metric 0），
+  抢占有线 `/23` 路由；容器经 wdb1 转发的包被带出 wlo1，ufw 默认 `deny (routed)` 丢弃（`[UFW BLOCK]`）。
+- **修复**：宿主新增仅匹配 `iif wdb1` 的策略路由（表 4250 → `10.88.60.0/23 dev enp2s0`），
+  固化进 `net-up.sh` / `net-down.sh` / `net-heal-rules.sh`；`wdl status`、`tests/smoke.sh`、
+  排障第 9 节同步更新。

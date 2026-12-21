@@ -1,0 +1,27 @@
+{
+  "title": "修复容器经 wdb1 访问 10.88.60.143 被 WiFi DHCP /32 路由带到 wlo1 后被 ufw 丢弃",
+  "status": "done",
+  "priority": "P1",
+  "branch": "fix/wired-forward-route",
+  "base": "main",
+  "opened": "2026-12-21T12:17:42+08:00",
+  "updated": "2026-12-21T12:19:42+08:00",
+  "desc": "修复容器经 wdb1 访问 10.88.60.143 被 WiFi DHCP /32 路由带到 wlo1 后被 ufw 丢弃",
+  "desc_chars": 62,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "CHANGELOG.md",
+    "docs/troubleshooting.md",
+    "lib/net-down-all.sh",
+    "lib/net-down.sh",
+    "lib/net-heal-rules.sh",
+    "lib/net-up-all.sh",
+    "lib/net-up.sh",
+    "lib/status.sh",
+    "tests/smoke.sh"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

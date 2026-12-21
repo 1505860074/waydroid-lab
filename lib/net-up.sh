@@ -30,6 +30,8 @@ VHOST=${VHOST:-wdv0}                 # veth 宿主端
 VGUEST=${VGUEST:-wdv1}               # veth 容器端
 TABLE=${TABLE:-4243}                 # 容器内独立路由表号
 UPIF=${UPIF:-wlo1}                   # 宿主侧出口网卡
+ONLINK_SUBNETS=${ONLINK_SUBNETS:-}   # 宿主强制从 UPIF 直出的网段（须为 UPIF 直连网段，空格分隔）
+HOST_TABLE=${HOST_TABLE:-4250}       # 宿主侧独立路由表（只作用于从 BR 进来的流量）
 STATE=${STATE:-/run/waydroid-lab.state}   # 记录原值，供 down 精确回退
 
 log() { printf '[wdl-net:%s] %s\n' "$BR" "$*"; }
@@ -64,6 +66,18 @@ asroot sysctl -qw "net.ipv4.conf.$BR.proxy_arp=1"
 # 不打开 $UPIF 的全局 proxy_arp（否则本机会替整个网段应答 ARP）
 asroot ip neigh replace proxy "$GIP" dev "$UPIF"
 asroot ip route replace "$GIP/32" dev "$BR"
+
+# 宿主转发策略（绕开宿主其它接口上更优的 /32 路由）：
+# wifi 的 DHCP 可能下发目标 /32 路由（metric 0），比有线直连网段更优先；容器经 BR 转发的包
+# 会被带到别的出口，而 ufw 只放行 BR<->UPIF，包直接丢在宿主（2026-12-21 实测 10.88.60.143）。
+# 只对「从 BR 进来、目标在 ONLINK_SUBNETS 内」的流量查独立表走 UPIF，不改宿主自身路由。
+for s in ${ONLINK_SUBNETS:-}; do
+    asroot ip route replace "$s" dev "$UPIF" scope link table "$HOST_TABLE"
+    if ! asroot ip rule show 2>/dev/null | grep -qE "^100:[[:space:]].*to $s iif $BR lookup $HOST_TABLE( |$)"; then
+        asroot ip rule add pref 100 iif "$BR" to "$s" lookup "$HOST_TABLE"
+    fi
+done
+[ -n "${ONLINK_SUBNETS:-}" ] && log "宿主转发策略: iif $BR to [$ONLINK_SUBNETS] -> table $HOST_TABLE (dev $UPIF)"
 
 # ------------------------------------------------- 2. veth 一端进 bridge，一端进容器 netns
 CPID=$(asroot lxc-info -P /var/lib/waydroid/lxc -n waydroid -p 2>/dev/null | awk -F: '{print $2}' | tr -d ' ')

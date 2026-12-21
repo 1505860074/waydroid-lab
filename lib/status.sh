@@ -34,6 +34,9 @@ status_main() {
     ip route show 10.88.62.252/32 2>/dev/null | sed 's/^/  /'
     ip neigh show proxy 2>/dev/null | grep -E '10\.42\.0\.201|10\.88\.62\.252' | sed 's/^/  /' \
         || echo "  （无定点代理 ARP）"
+    echo "  宿主入向转发策略（wdb1 入向绕过 WiFi /32 路由，表 4250）："
+    { ip rule show 2>/dev/null | grep -E 'iif wdb[0-9]+ ' | sed 's/^/    /'; } \
+        || echo "    （无）"
 
     echo
     echo "== 容器内策略路由（pref 3000，丢了会导致登录连接超时）=="

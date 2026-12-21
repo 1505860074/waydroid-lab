@@ -9,4 +9,5 @@ EXTRA=()
 env BR=wdb0 GIP=10.42.0.201 SUBNET=10.42.0.0/24 UPIF=wlo1 VHOST=wdv0 \
     STATE=/run/waydroid-lab.state "$DIR/net-down.sh" "${EXTRA[@]}"
 env BR=wdb1 GIP=10.88.62.252 SUBNET=10.88.62.0/23 EXTRA_SUBNETS="10.88.60.0/23" UPIF=enp2s0 VHOST=wdv2 \
+    ONLINK_SUBNETS="10.88.60.0/23" HOST_TABLE=4250 \
     STATE=/run/waydroid-lab-wired.state "$DIR/net-down.sh" "${EXTRA[@]}"

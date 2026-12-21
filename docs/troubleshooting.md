@@ -276,3 +276,40 @@ sudo waydroid shell -- ip route get 10.88.62.136   # 应 dev wdv3 src 10.88.62.2
   `~/.local/share/waydroid/data/media/0/Android/data/com.tars.link/files/URDFCache/X1-336/`
   （`wdl app sync-urdf <本地目录> X1-336`），避免回退到笨重的 `X-194`；
 - 根治需 App 修复：单网格失败不阻塞 `IsVisualReady`、异常打印完整堆栈/文件名、大网格分帧解析。
+
+---
+
+## 9. 模拟器连不上 143（宿主 WiFi DHCP /32 路由 + ufw 转发被丢，2026-12-21 定位）
+
+**现象**：宿主 PC 能连 `10.88.60.143`，但 Waydroid 里的 TarsLink 连同一台机器人失败：
+登录页反复 `AweWebService 开始第 N/10 次自动重连: 10.88.60.143`，
+`ws://10.88.60.143:8788` 每次约 6.7 秒报 `Unable to connect to the remote server`；
+但容器里 `ping 10.88.60.143` 却是通的。
+
+**根因链**：
+1. WiFi 连接（如 `yunshu_Staff-office`）的 DHCP 下发一条静态路由
+   `10.88.60.143/32 via <wifi网关> dev wlo1`（metric 0），
+   优先于有线 `10.88.60.0/23 dev enp2s0`（metric 100）；
+2. 容器内策略路由把去 `10.88.60.143` 的流量从 `wdv3(10.88.62.252)` 交给宿主 `wdb1`；
+3. 宿主转发按主路由表命中 /32 → 出口变成 wlo1；而 ufw 只放行 `wdb1 ↔ enp2s0`
+   （`deny (routed)`）→ 包在宿主被丢：
+   `kernel: [UFW BLOCK] IN=wdb1 OUT=wlo1 SRC=10.88.62.252 DST=10.88.60.143 ... DPT=8788`；
+4. 143 完全收不到 SYN，TCP 8788 / UDP 9788 等全部超时。
+
+> 两个“看起来通”的假象：容器里 `ping 143` 通，是因为 `ufw-before-forward` 无条件放行 ICMP echo；
+> 容器里测 `tcp/22` 通，是因为 `PREROUTING -i wdb1 --dport 22 REDIRECT --to-ports 12222`
+> 把它交给了宿主 SSH 代理，代理自己从宿主走 wlo1 连 143，并没有走容器的转发路径。
+
+**修复**：宿主侧加独立表 4250 + 只匹配 `iif wdb1` 的策略规则，把去 `10.88.60.0/23`
+的转发强制走 enp2s0，不改变宿主自己访问 143 的路由（仍走 wlo1）。
+已固化进 `lib/net-up.sh`（有线链路 `ONLINK_SUBNETS`/`HOST_TABLE`）、`lib/net-down.sh`
+与 `lib/net-heal-rules.sh`（每分钟 health 补回）。
+
+**自检**：
+
+```bash
+ip rule show | grep 'iif wdb1'                 # 期望: 100: from all to 10.88.60.0/23 iif wdb1 lookup 4250
+ip route show table 4250                      # 期望: 10.88.60.0/23 dev enp2s0 scope link
+sudo waydroid shell -- nc -w 2 10.88.60.143 8788 </dev/null && echo ok
+journalctl -k -n 50 | grep 'UFW BLOCK'        # 应不再出现 IN=wdb1 OUT=wlo1
+```

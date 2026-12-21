@@ -11,6 +11,8 @@ SUBNET=${SUBNET:-10.42.0.0/24}
 EXTRA_SUBNETS=${EXTRA_SUBNETS:-}
 VHOST=${VHOST:-wdv0}
 UPIF=${UPIF:-wlo1}
+ONLINK_SUBNETS=${ONLINK_SUBNETS:-}
+HOST_TABLE=${HOST_TABLE:-4250}
 STATE=${STATE:-/run/waydroid-lab.state}
 
 log() { printf '[wdl-net:%s] %s\n' "$BR" "$*"; }
@@ -30,6 +32,10 @@ asroot ip link del "$VHOST" 2>/dev/null && log "veth $VHOST 已删除"
 # 3. 宿主路由 + 定点代理 ARP + ip_forward（恢复原值）
 asroot ip route del "$GIP/32" dev "$BR" 2>/dev/null
 asroot ip neigh del proxy "$GIP" dev "$UPIF" 2>/dev/null
+for s in ${ONLINK_SUBNETS:-}; do
+    while asroot ip rule del pref 100 iif "$BR" to "$s" lookup "$HOST_TABLE" 2>/dev/null; do :; done
+    asroot ip route del "$s" dev "$UPIF" table "$HOST_TABLE" 2>/dev/null || true
+done
 if [ -f "$STATE" ]; then
     # shellcheck disable=SC1090
     . "$STATE"

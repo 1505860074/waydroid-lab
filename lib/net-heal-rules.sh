@@ -26,6 +26,23 @@ ensure_link() {
     added=$((added + 1))
 }
 
+# 宿主侧（wired）：wifi 的 DHCP 可能下发 10.88.60.143/32 等更优路由抢占有线直连网段，
+# 容器从 wdb1 转发的包会被带出 wlo1 并被 ufw 丢弃（2026-12-21 实测）。
+# 只对从 wdb1 进来、目标 10.88.60.0/23 的流量查表 4250 直走 enp2s0，不动宿主自身路由。
+ensure_host_link() {
+    local br=$1 upif=$2 subnet=$3 table=$4
+    asroot ip link show "$br" >/dev/null 2>&1 || return 0
+    asroot ip link show "$upif" >/dev/null 2>&1 || return 0
+    asroot ip route replace "$subnet" dev "$upif" scope link table "$table" 2>/dev/null
+    if asroot ip rule show 2>/dev/null | grep -qE "^100:[[:space:]].*to $subnet iif $br lookup $table( |$)"; then
+        return 0
+    fi
+    asroot ip rule add pref 100 iif "$br" to "$subnet" lookup "$table" 2>/dev/null
+    printf '[wdl-heal] 已补回宿主转发策略: pref 100 iif %s to %s lookup %s (dev %s)\n' "$br" "$subnet" "$table" "$upif"
+    added=$((added + 1))
+}
+ensure_host_link wdb1 enp2s0 10.88.60.0/23 4250
+
 # 热点侧
 for s in 10.42.0.0/24; do ensure_link wdv1 "$s" 4243; done
 # 有线侧（机器人所在网段 + 我们所在网段）

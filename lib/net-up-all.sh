@@ -26,7 +26,8 @@ run_link hotspot \
 run_link wired \
     BR=wdb1 HIP=10.88.61.251 GIP=10.88.62.252 SUBNET=10.88.62.0/23 \
     EXTRA_SUBNETS="10.88.60.0/23" \
-    UPIF=enp2s0 VHOST=wdv2 VGUEST=wdv3 TABLE=4244 STATE=/run/waydroid-lab-wired.state
+    UPIF=enp2s0 VHOST=wdv2 VGUEST=wdv3 TABLE=4244 \
+    ONLINK_SUBNETS="10.88.60.0/23" HOST_TABLE=4250 STATE=/run/waydroid-lab-wired.state
 
 # 容器启动时 netd 可能晚一点再刷掉策略规则；这里做一次补规则校验（幂等）。
 "$DIR/net-heal-rules.sh" || true

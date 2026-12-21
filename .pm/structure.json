@@ -46,7 +46,7 @@
           "path": "CHANGELOG.md",
           "role": "",
           "core": false,
-          "lines": 57
+          "lines": 66
         },
         {
           "path": "README.md",
@@ -196,7 +196,7 @@
           "path": "docs/troubleshooting.md",
           "role": "",
           "core": false,
-          "lines": 278
+          "lines": 315
         },
         {
           "path": "docs/verification.md",
@@ -229,31 +229,31 @@
           "path": "lib/net-down-all.sh",
           "role": "",
           "core": true,
-          "lines": 12
+          "lines": 13
         },
         {
           "path": "lib/net-down.sh",
           "role": "",
           "core": true,
-          "lines": 61
+          "lines": 67
         },
         {
           "path": "lib/net-heal-rules.sh",
           "role": "",
           "core": true,
-          "lines": 35
+          "lines": 52
         },
         {
           "path": "lib/net-up-all.sh",
           "role": "",
           "core": true,
-          "lines": 34
+          "lines": 35
         },
         {
           "path": "lib/net-up.sh",
           "role": "",
           "core": true,
-          "lines": 131
+          "lines": 145
         },
         {
           "path": "lib/net-verify.sh",
@@ -319,7 +319,7 @@
           "path": "tests/smoke.sh",
           "role": "",
           "core": true,
-          "lines": 55
+          "lines": 57
         }
       ],
       "rest": ""
