@@ -20,7 +20,7 @@
                              ▼
                     ┌──────────────── Waydroid 容器（LXC, Android 13）────────────────┐
                     │ surfaceflinger ← composer@2.1 (hwcomposer.waydroid.so)          │
-                    │ TarsLink (arm64 APK → libndk 转译)                               │
+                    │ TarsLink (arm64 APK → libhoudini 转译，wdl bridge 管理)           │
                     │ wdv1=10.42.0.201/24   wdv3=10.88.62.252/23   eth0=192.168.240.x │
                     └─────────────────────────────────────────────────────────────────┘
 ```

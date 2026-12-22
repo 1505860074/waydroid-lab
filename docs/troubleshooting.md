@@ -177,7 +177,7 @@ xdotool windowsize 1000x700  →  仍然是 1280x800   （被钳住）
 1. **ufw 会挡容器**：`deny (routed)` + `deny (incoming)` 会让容器拿不到 DHCP、也上不了网。
    需要：`ufw allow in on waydroid0 to any port 67 proto udp`、`port 53`、
    `ufw route allow in on waydroid0 out on enp2s0`（wlo1 同理）、`ufw allow in on waydroid0`。
-2. **TarsLink 只有 arm64-v8a**：x86_64 镜像直装会 `INSTALL_FAILED_NO_MATCHING_ABIS`，需要 libndk 转译层。
+2. **TarsLink 只有 arm64-v8a**：x86_64 镜像直装会 `INSTALL_FAILED_NO_MATCHING_ABIS`，需要 ARM 转译层（本机永久使用 libhoudini，见 `wdl bridge`）。
    代价是 arm 代码在 CPU 上转译执行，重计算页面会明显更慢。
 3. **`waydroid app install` 不可用**（要 binder 平台服务，会话 FROZEN 时静默失败）：
    用 `wdl app install <apk>`（内部走 `pm install -r -g`）。
@@ -275,7 +275,8 @@ sudo waydroid shell -- ip route get 10.88.62.136   # 应 dev wdv3 src 10.88.62.2
 - 临时：第二次登录即可成功；或用真机 `URDFCache/X1-336` 同步到
   `~/.local/share/waydroid/data/media/0/Android/data/com.tars.link/files/URDFCache/X1-336/`
   （`wdl app sync-urdf <本地目录> X1-336`），避免回退到笨重的 `X-194`；
-- 根治需 App 修复：单网格失败不阻塞 `IsVisualReady`、异常打印完整堆栈/文件名、大网格分帧解析。
+- 根治需 App 修复：单网格失败不阻塞 `IsVisualReady`、异常打印完整堆栈/文件名、大网格分帧解析；
+- **2026-12-22 补充**：STL/Weld 异常已定位到 x86_64 + `libndk_translation 0.2.3`，本机永久切 `libhoudini` 后 20/20 通过（见第 10 节）。
 
 ---
 
@@ -313,3 +314,58 @@ ip route show table 4250                      # 期望: 10.88.60.0/23 dev enp2s0
 sudo waydroid shell -- nc -w 2 10.88.60.143 8788 </dev/null && echo ok
 journalctl -k -n 50 | grep 'UFW BLOCK'        # 应不再出现 IN=wdb1 OUT=wlo1
 ```
+
+---
+
+## 10. 登录 143 偶发 STL/Weld 异常（libndk 0.2.3，2026-12-22 定位并切 libhoudini）
+
+**现象**：冷启动登录 143 时偶发 `STL 加载异常`，日志总在
+`URDFLoader.WeldStlVerticesAndRecalculateNormals`：
+`stage=5.beforeWeld` 正常，`stage=5.afterWeld` 变成 `newVerts=1`、`remap` 长度为顶点数一半，
+随后 `URDFLoader.cs:787 op=remap` 越界；也有 `NullReferenceException`、
+`URDFLoader.cs:764 op=dictionary lookup index=-1`，偶发 `UnityMain` 在
+`libndk_translation.so` 内 SIGSEGV/SIGABRT。
+
+**对照结论**（同一 APK 1.0.27019、同一登录流程、每轮冷启动、失败不中断）：
+
+| 模式 | 有效轮次 | 成功 | STL_FAIL | NATIVE_CRASH | 其他关闭 | STL 相关异常 |
+|---|---:|---:|---:|---:|---:|---:|
+| 默认 libndk two-gear（基线） | 20 | 11 | 7 | 1 | 1 | **8/20** |
+| `ndk_translation.mode=light-translate-or-interpret` | 20 | 7 | 11 | 0 | 2 | **11/20** |
+| `ro.ndk_translation.flags=accurate-sigsegv` | 20 | 11 | 8 | 1 | 0 | **9/20** |
+| `ro.ndk_translation.flags=enable-disjoint-regions-translation` | 20 | 10 | 8 | 1 | 1 | **9/20** |
+| **libhoudini（houdini `14.0.0_z.GoogleGame_com1.3`）** | **20** | **20** | **0** | **0** | **0** | **0/20** |
+
+- `interpret-only` 纯解释执行太慢（冷启动约 90–130s，100s 内到不了 STL 加载阶段），已中止不可评估；
+- 基线 vs Houdini：STL 相关异常 8/20 vs 0/20（Fisher 双侧 p≈0.0033），登录成功 11/20 vs 20/20（p≈0.0012）；
+- Houdini 每轮日志确认 `mappedBridge=libhoudini.so`，`Weld` 的 `beforeWeld/afterWeld` 正常；
+  成功轮 fallback→close 中位数约 2.6s（libndk 基线约 3.7s）。
+
+**因果链**：
+
+```
+x86_64 Waydroid + libndk_translation 0.2.3
+  ├─ heavy optimizer / accurate-sigsegv / disjoint-regions → 均无关
+  └─ 换 libhoudini（同一 APK、同一 Unity/IL2CPP/GC、同一批 STL）→ 20/20 通过
+        │
+        ▼
+问题在 libndk 转译层（或其与 Unity/IL2CPP/GC 的交互）
+        │
+        ▼
+Weld 期间 remap/顶点/托管对象状态被破坏 → 越界 / NullRef / 原生崩溃
+```
+
+**永久修复（本机测试机）**：切到 `libhoudini`，把安装/切换/回滚固化进仓库：
+
+```bash
+wdl bridge status
+wdl bridge install libhoudini                 # 自动下载+校验 MD5+备份+安装+切属性+重启验证
+wdl bridge rollback                           # 需要时用最近备份恢复 libndk 原状
+sudo waydroid shell -- getprop ro.dalvik.vm.native.bridge   # 应输出 libhoudini.so
+```
+
+**自检**：
+- `wdl bridge status`：`waydroid_base.prop`、`waydroid.cfg` 与容器实际值都为 `libhoudini.so`，
+  overlay 有 `lib64/libhoudini.so`、`bin/houdini64`；
+- App 日志 `[URDFLoader][WeldEnv] ... mappedBridge=libhoudini.so`；
+- 冷启动登录 143 不再出现 `remap` 越界 / `newVerts=1` / `NullReferenceException`。

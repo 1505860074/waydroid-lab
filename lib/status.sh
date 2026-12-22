@@ -14,6 +14,18 @@ status_main() {
     "$WAYDROID_BIN" status 2>/dev/null | sed 's/^/  /' || echo "  waydroid status 失败"
 
     echo
+    echo "== 转译层 =="
+    local base_br cfg_br live_br
+    base_br=$(asroot grep -m1 '^ro\.dalvik\.vm\.native\.bridge=' /var/lib/waydroid/waydroid_base.prop 2>/dev/null | sed 's/^[^=]*=//' | tr -d '\r')
+    cfg_br=$(asroot grep -m1 '^ro\.dalvik\.vm\.native\.bridge[[:space:]]*=' /var/lib/waydroid/waydroid.cfg 2>/dev/null | sed 's/^[^=]*=[[:space:]]*//' | tr -d '\r')
+    if "$WAYDROID_BIN" status 2>/dev/null | grep -q 'Session:.*RUNNING'; then
+        live_br=$(asroot timeout 8 "$WAYDROID_BIN" shell -- getprop ro.dalvik.vm.native.bridge 2>/dev/null | tr -d '\r\n')
+    fi
+    printf '  %-26s %s\n' base.prop "${base_br:-（空）}"
+    printf '  %-26s %s\n' waydroid.cfg "${cfg_br:-（空）}"
+    printf '  %-26s %s\n' 容器实际 "${live_br:-（未运行）}"
+
+    echo
     echo "== 显示 =="
     if [ -S "$XDG_RUNTIME_DIR/$SOCK" ]; then
         echo "  socket:  $XDG_RUNTIME_DIR/$SOCK（在）"

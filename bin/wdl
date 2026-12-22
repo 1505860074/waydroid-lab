@@ -31,6 +31,13 @@ TarsLink / 安卓侧
                            把 URDF 模型目录同步到 app 的 URDFCache/<型号>/ 并修正属主（默认 com.tars.link）
   wdl app force-stop <包名> 停掉 app
 
+转译层（ARM → x86_64）
+  wdl bridge status        看当前 native.bridge、ndk flags/mode、overlay 文件与最近备份
+  wdl bridge install libhoudini [--zip <zip>] [--no-restart]
+                           备份后安装 libhoudini 并切 native.bridge=libhoudini.so（本机推荐）
+  wdl bridge rollback [备份目录]
+                           从 ~/.local/share/waydroid-lab/backups/bridge-* 恢复 overlay 与配置并重启
+
 排障
   wdl doctor               现场快照（宿主 + 安卓：logcat / ANR / tombstone / SurfaceFlinger）
   wdl trace [分钟]         盯着现场，检测到图形栈重启或会话掉线就立刻抓快照（打点卡死用这个）
@@ -66,6 +73,7 @@ case "$cmd" in
     trace)         . "$ROOT/lib/doctor.sh";   trace_main "$@" ;;
     net)           . "$ROOT/lib/net.sh";      net_main "$@" ;;
     app)           . "$ROOT/lib/app.sh";      app_main "$@" ;;
+    bridge)        . "$ROOT/lib/bridge.sh";   bridge_main "$@" ;;
     fix-desktop)   . "$ROOT/lib/fix-desktop.sh"; fix_desktop "$@" ;;
     install|uninstall) exec "$ROOT/$cmd.sh" "$@" ;;
 

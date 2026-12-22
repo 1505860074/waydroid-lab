@@ -51,8 +51,10 @@
 
 - 安装后比旧方案多了 `net heal`（netd 清 `pref 3000` 自愈）、SSH 代理纳入仓库、`wdl app install/sync-urdf` 固化流程，属于增量增强；
 - `--bootstrap` 顺带补齐了本机原先缺失的 `wmctrl` / `python3-xlib`（窗口尺寸锁 helper 需要）；
-- 冷启动后首次登录仍会复现 App 自身已知问题：`X1-336` 无 URDF 回退 `X-194`，Waydroid 下出现
+- 冷启动后首次登录曾复现 App 自身已知问题：`X1-336` 无 URDF 回退 `X-194`，Waydroid 下出现
   `STL 加载异常` 或 ndk_translation SIGSEGV，随后 30 秒超时/重启；网络链路本身正常
   （UDP 9788 `session connected`、SSH 922ms 连接成功），与项目安装/卸载无关。
   详见 [troubleshooting.md](troubleshooting.md) 第 8 节。
+  **2026-12-22 已定位并规避**：x86_64 + `libndk_translation 0.2.3` 下 STL/Weld 偶发异常，
+  永久切换到 `libhoudini` 后同流程 20/20 全部成功（见排障第 10 节与 `wdl bridge`）。
 - 卸载不会自动还原 `.legacy/` 里的旧独立脚本；需要时手动拷回。

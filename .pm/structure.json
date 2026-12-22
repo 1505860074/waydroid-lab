@@ -4,8 +4,8 @@
     "path": ".",
     "role": "",
     "lang": {
-      "shell": 0.61,
-      "other": 0.22,
+      "shell": 0.62,
+      "other": 0.21,
       "docs": 0.12,
       "python": 0.04,
       "config": 0.02
@@ -22,13 +22,13 @@
       "units"
     ],
     "children_hash": "cc660a3a9c2e",
-    "file_count": 51
+    "file_count": 52
   },
   "dirs": [
     {
       "path": ".",
       "role": "",
-      "file_count": 51,
+      "file_count": 52,
       "summary": "",
       "files": [
         {
@@ -47,19 +47,19 @@
           "path": "CHANGELOG.md",
           "role": "",
           "core": false,
-          "lines": 71
+          "lines": 89
         },
         {
           "path": "README.md",
           "role": "",
           "core": false,
-          "lines": 112
+          "lines": 118
         },
         {
           "path": "install.sh",
           "role": "",
           "core": true,
-          "lines": 154
+          "lines": 155
         },
         {
           "path": "uninstall.sh",
@@ -86,7 +86,7 @@
           "path": "bin/wdl",
           "role": "",
           "core": false,
-          "lines": 83
+          "lines": 91
         }
       ],
       "rest": ""
@@ -197,19 +197,19 @@
           "path": "docs/runbook.md",
           "role": "",
           "core": false,
-          "lines": 83
+          "lines": 109
         },
         {
           "path": "docs/troubleshooting.md",
           "role": "",
           "core": false,
-          "lines": 315
+          "lines": 371
         },
         {
           "path": "docs/verification.md",
           "role": "",
           "core": false,
-          "lines": 58
+          "lines": 60
         }
       ],
       "rest": ""
@@ -217,7 +217,7 @@
     {
       "path": "lib",
       "role": "",
-      "file_count": 19,
+      "file_count": 20,
       "summary": "",
       "files": [
         {
@@ -293,7 +293,7 @@
           "lines": 91
         }
       ],
-      "rest": "其余 7 个：17 个 sh、2 个 py"
+      "rest": "其余 8 个：18 个 sh、2 个 py"
     },
     {
       "path": "system",
@@ -326,7 +326,7 @@
           "path": "tests/smoke.sh",
           "role": "",
           "core": true,
-          "lines": 57
+          "lines": 62
         }
       ],
       "rest": ""

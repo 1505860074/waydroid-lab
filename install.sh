@@ -42,7 +42,7 @@ PROXY_UNIT=/etc/systemd/system/waydroid-ssh-proxy.service
 [ -f "$ROOT/bin/wdl" ] || die "找不到 $ROOT/bin/wdl（请在仓库里运行）"
 mkdir -p "$USER_BIN" "$UNIT_DIR" "$APP_DIR" "$ROOT/.legacy"
 
-# ---- 0. 依赖检查（Waydroid 本体/镜像/libndk 不自动安装，见 README「外部依赖」）----
+# ---- 0. 依赖检查（Waydroid 本体/镜像/转译层不自动安装，见 README「外部依赖」）----
 MISSING_PKGS=()
 need_cmd() { command -v "$1" >/dev/null 2>&1 || MISSING_PKGS+=("$2"); }
 need_cmd waydroid waydroid
@@ -66,7 +66,7 @@ if [ ${#MISSING_PKGS[@]} -gt 0 ]; then
     fi
 fi
 if ! command -v waydroid >/dev/null 2>&1; then
-    warn "未检测到 waydroid，安装后仍需初始化安卓镜像/libndk（见 README「外部依赖」）"
+    warn "未检测到 waydroid，安装后仍需初始化安卓镜像与转译层（见 README「外部依赖」）"
 fi
 
 # ---- 1. 归档旧的普通文件（非软链）并建兼容软链 ----
@@ -150,5 +150,6 @@ fi
 say "完成。下一步："
 say "  wdl status     看现状"
 say "  wdl up         起整套（冷启动约 43 秒）"
+say "  wdl bridge status                         看转译层（本机永久使用 libhoudini）"
 say "  wdl app install <apk> [--sha256 <hash>]   安装/升级 TarsLink"
 say "  wdl doctor     出问题时抓现场"

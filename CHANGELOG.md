@@ -69,3 +69,21 @@
 
 - 新增 `weston.ini`：`[shell] panel-position=none`，隐藏 desktop-shell 自带的终端图标 + 时钟面板。
 - `lib/weston-run.sh` 启动 weston 时显式传 `--config="$WDL_ROOT/weston.ini"`，配置随仓库管理。
+
+## 2026-12-22 新增 `wdl bridge`，转译层永久切到 libhoudini
+
+- **定位**：登录 143 偶发 STL/Weld 异常（`remap` 半长、`newVerts=1`、`NullReferenceException`、
+  `libndk_translation.so` SIGSEGV/SIGABRT）在 x86_64 Waydroid + `libndk_translation 0.2.3` 下稳定复现；
+  关 heavy optimizer（light 11/20）、加 `accurate-sigsegv`（9/20）、加
+  `enable-disjoint-regions-translation`（9/20）均与基线（8/20）无显著差异；
+  `interpret-only` 太慢无法评估。换 `libhoudini` 后同 APK 同流程 **20/20 全部成功（STL 异常 0/20）**，
+  基线 vs Houdini STL 相关异常 Fisher p≈0.0033；成功轮 fallback→close 中位数 2.6s（基线 3.7s）。
+- **新增 `wdl bridge`**（`lib/bridge.sh`）：
+  - `wdl bridge status`：查看 base.prop/cfg/容器实际 native.bridge、ndk flags/mode、overlay 文件、最近备份；
+  - `wdl bridge install libhoudini [--zip <zip>] [--no-restart]`：下载/校验 MD5 → 停容器 → 备份
+    overlay+配置到 `~/.local/share/waydroid-lab/backups/bridge-*` → 复制 libhoudini 到 overlay → 写属性 →
+    重启并校验 `getprop ro.dalvik.vm.native.bridge == libhoudini.so`；
+  - `wdl bridge rollback [备份目录]`：完整恢复 overlay 与配置文件并重启。
+- **本机永久切换**：测试机已执行 `wdl bridge install libhoudini`，`waydroid_base.prop`/`waydroid.cfg`
+  与容器实际值均切到 `libhoudini.so`；`wdl status`、`tests/smoke.sh` 增加转译层检查。
+- **文档**：README/运行手册/架构/验证记录补充说明；`docs/troubleshooting.md` 新增第 10 节完整对照与结论。

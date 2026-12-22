@@ -19,7 +19,7 @@ cd ~/tools/waydroid-lab
 
 不包含（外部依赖，需手动准备）：
 1. `waydroid` + 安卓镜像（LineageOS 13）/ `lxc` / `weston` / `xdotool` / `xprop(wmctrl)` / `python3-xlib`
-2. `libndk` 转译层（TarsLink 只有 arm64-v8a）
+2. ARM 转译层（TarsLink 只有 arm64-v8a）：本机用 `wdl bridge install libhoudini` 安装并永久使用 `libhoudini`
 3. `sudo` 免密执行 `systemctl` / `lxc-info` / `nsenter` / `ip` / `ufw` / `iptables` / `install`
 
 彻底卸载：
@@ -68,7 +68,33 @@ wdl app sync-urdf /path/to/X1-336 X1-336
 # 自动把属主/权限对齐到 app 的 files 目录（通常是 10127:1078）
 ```
 
-## 4. 网络与连通性
+## 4. 转译层（libhoudini，本机永久）
+
+本机 Intel CPU 使用 `libhoudini` 跑 ARM64 APK；`libndk_translation 0.2.3` 登录 143 时偶发 STL/Weld 异常，
+已通过 20 轮对照确认切到 `libhoudini` 后消除（基线 8/20 → 0/20，见排障第 10 节）。
+
+```bash
+wdl bridge status                                      # 看 base.prop / cfg / 容器实际值 / overlay / 备份
+wdl bridge install libhoudini                          # 自动下载、校验 MD5、备份、安装、切属性并重启验证
+wdl bridge install libhoudini --zip /path/libhoudini-a13.zip
+wdl bridge rollback                                    # 用最近一份备份恢复（默认最新）
+wdl bridge rollback ~/.local/share/waydroid-lab/backups/bridge-YYYYMMDD-HHMMSS
+```
+
+`install libhoudini` 做的事：
+- 停止 App 与容器；
+- 备份 `/var/lib/waydroid/overlay`、`waydroid.cfg`、`waydroid_base.prop` 到 `~/.local/share/waydroid-lab/backups/bridge-<时间>/`；
+- 解压外部包到 `/var/lib/waydroid/overlay/system/`（`libhoudini.so`、`bin/houdini*`、`lib/arm`、`lib64/arm64`、`etc/init/houdini.rc`、`etc/binfmt_misc/*`），并修正所有者/权限；
+- 同时写 `waydroid_base.prop` 与 `waydroid.cfg` 的 `[properties]`：
+  `ro.dalvik.vm.native.bridge=libhoudini.so`（同时确保 `abilist*`、`enable.native.bridge.exec*`、`isa.arm*` 正确）；
+- `wdl up` 重启并校验容器内 `getprop ro.dalvik.vm.native.bridge == libhoudini.so`。
+
+外部包来源（不随仓库提交）：
+`https://github.com/supremegamers/vendor_intel_proprietary_houdini/archive/2f8f088671182e17e67321e098e8411a3972a628.zip`
+（MD5 `37fe0899f1e4da7f9a724cca1c1ab1ea`，Android 13 / houdini `14.0.0_z.GoogleGame_com1.3`）。
+默认缓存到 `~/.cache/waydroid-lab/downloads/libhoudini-a13.zip`，也可用 `--zip` 指定本地包。
+
+## 5. 网络与连通性
 
 ```bash
 wdl net up                # 挂两条真实地址链路（10.42.0.201 / 10.88.62.252）

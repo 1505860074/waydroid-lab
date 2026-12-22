@@ -42,13 +42,18 @@ else
     fail "拿不到容器 PID"
 fi
 
-echo "== 5) 入口与兼容软链 =="
+echo "== 5) 转译层 =="
+chk "sudo -n waydroid shell -- getprop ro.dalvik.vm.native.bridge 2>/dev/null | tr -d '\\r' | grep -qx 'libhoudini.so'" "native.bridge = libhoudini.so"
+chk "[ -f /var/lib/waydroid/overlay/system/lib64/libhoudini.so ]" "overlay 有 lib64/libhoudini.so"
+chk "[ -f /var/lib/waydroid/overlay/system/bin/houdini64 ]" "overlay 有 bin/houdini64"
+
+echo "== 6) 入口与兼容软链 =="
 for f in wdl waydroid waydroid-start.sh waydroid-gui.sh waydroid-lab-up.sh waydroid-lab-up-all.sh waydroid-ssh-proxy.py; do
     chk "[ -L \"\$HOME/.local/bin/$f\" ]" "~/.local/bin/$f 是软链"
 done
 
 if [ "${1:-}" = "--net" ]; then
-    echo "== 6) 端到端（netns 冒充机器人）=="
+    echo "== 7) 端到端（netns 冒充机器人）=="
     "$ROOT/lib/net-verify.sh"
 fi
 
