@@ -8,3 +8,6 @@
 {"kind": "task-open", "branch": "feat/hide-weston-panel", "summary": "隐藏 Weston 顶栏面板", "at": "2026-12-21T12:38:05+08:00", "id": "1797827885407"}
 {"kind": "update", "commit": "43c3d1d", "since": "main", "summary": "rule-level update", "data": {"applied": [], "files": [".pm/log/2026-12.jsonl", ".pm/roles.json", ".pm/state.json", ".pm/structure.json", "CHANGELOG.md", "lib/weston-run.sh", ".pm/tasks/feat-hide-weston-panel.json", "weston.ini"], "changed_dirs": ["."]}, "at": "2026-12-21T12:38:48+08:00", "id": "1797827928513"}
 {"kind": "task-close", "branch": "feat/hide-weston-panel", "summary": "隐藏 Weston 顶栏面板 -> done", "at": "2026-12-21T12:38:48+08:00", "id": "1797827928615"}
+{"kind": "task-open", "branch": "chore/drop-tracked-pycache", "summary": "移除误跟踪的 __pycache__ .pyc 文件", "at": "2026-12-22T11:01:32+08:00", "id": "1797908492582"}
+{"kind": "update", "commit": "436fd02", "since": "main", "summary": "rule-level update", "data": {"applied": [], "files": [".pm/log/2026-12.jsonl", ".pm/state.json", "lib/__pycache__/x11-sizehints.cpython-312.pyc", ".pm/tasks/chore-drop-tracked-pycache.json"], "changed_dirs": []}, "at": "2026-12-22T11:01:35+08:00", "id": "1797908495035"}
+{"kind": "task-close", "branch": "chore/drop-tracked-pycache", "summary": "移除误跟踪的 __pycache__ .pyc 文件 -> done", "at": "2026-12-22T11:01:35+08:00", "id": "1797908495144"}
