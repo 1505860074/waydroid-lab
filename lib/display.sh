@@ -78,6 +78,12 @@ display_up() {
             for _ in $(seq 1 10); do
                 sleep 3
                 if csh dumpsys window | grep -q "$pkg"; then
+                    # waydroid app launch 会把 waydroid.active_apps 设为包名（单窗口模式）；
+                    # 该模式下 Waydroid HWC 把 Launcher3 列入黑名单，app 更新/被杀回到桌面时
+                    # 会清空窗口导致整个界面空白。切回全屏 UI 模式（active_apps=Waydroid），
+                    # 桌面始终可见（2026-12-28 实测）。注意必须用 /usr/bin/waydroid，避免命中 wdl shim。
+                    "$WAYDROID_BIN" show-full-ui >/dev/null 2>&1 \
+                        || warn "切回全屏 UI 模式失败（waydroid.active_apps 可能仍是 $pkg）"
                     log "$pkg 已在前台（第 $attempt 次尝试）"
                     return 0
                 fi

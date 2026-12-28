@@ -1,0 +1,20 @@
+{
+  "title": "wdl up 后固定 Waydroid 全屏 UI 模式，避免应用被替换后 Launcher 被黑名单清空界面",
+  "status": "done",
+  "priority": "P1",
+  "branch": "fix/waydroid-full-ui-mode",
+  "base": "main",
+  "opened": "2026-12-28T16:05:30+08:00",
+  "updated": "2026-12-28T16:08:05+08:00",
+  "desc": "wdl up 后固定 Waydroid 全屏 UI 模式，避免应用被替换后 Launcher 被黑名单清空界面",
+  "desc_chars": 55,
+  "summary": "",
+  "subtasks": [],
+  "files": [
+    "CHANGELOG.md",
+    "lib/display.sh"
+  ],
+  "commits": [],
+  "blockers": [],
+  "notes": []
+}

@@ -1,5 +1,15 @@
 # 变更记录
 
+## 2026-12-28 修复更新后界面消失
+
+### 修
+
+- **`wdl up <包名>` 启动后固定回全屏 UI 模式**（`lib/display.sh`）：
+  `waydroid app launch` 会把 `waydroid.active_apps` 设为包名（单窗口模式），
+  而该模式下 Waydroid HWC 将 `com.android.launcher3` 列入黑名单。TarsLink 自更新
+  被杀进程回到桌面时，HWC 直接清空窗口，连 Android 桌面都不显示。现在 app 到前台后
+  再调用 `/usr/bin/waydroid show-full-ui` 把属性切回 `Waydroid`，桌面始终可见。
+
 ## 2026-12-10 首次成仓
 
 把原先散落的 6 处文件收成一个仓库 + 单一入口 `wdl`：
