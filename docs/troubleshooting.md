@@ -233,6 +233,13 @@ systemctl --user show waydroid-weston -p NRestarts
 
 **根因**：容器启动时 Android `netd` 会重刷策略路由表，把 `waydroid-lab-network` 在容器内添加的
 `pref 3000 to 10.88.62.0/23 lookup 4244` 等规则清掉（表 4244 里的路由还在，规则没了）。
+
+**新机器人网段连不上（例：10.88.163.106）**：容器内没有该网段的 pref 3000 规则时会回落到
+`eth0` NAT（源地址 192.168.240.x），TarsLink 会打印 `localIp=10.88.62.252` 但机器人回包
+进不了容器，表现为连接失败。先在宿主机 `ip route get <机器人IP>` 确认经 `enp2s0` 可达，
+再把机器人所在网段加入 `lib/net-up-all.sh` 的 `EXTRA_SUBNETS`（以及 `net-down-all.sh`、
+`net-heal-rules.sh`），执行 `wdl net up`；验证：
+`sudo waydroid shell -- ip route get 10.88.163.106` 应显示 `dev wdv3 src 10.88.62.252`。
 于是 App 的 UDP 9788 落回 `eth0` 默认网络，源地址变成 `192.168.240.112`；KCP 7788 尚可工作，
 但 UDP 9788 的握手 ack 永远收不到（日志里 `GlobalUdpApplication send connection message` 反复重发）。
 

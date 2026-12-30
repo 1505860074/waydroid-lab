@@ -94,6 +94,7 @@ timers.target
 to 10.42.0.0/24  lookup 4243  → wdv1, src 10.42.0.201
 to 10.88.60.0/23 lookup 4244  → wdv3, src 10.88.62.252
 to 10.88.62.0/23 lookup 4244  → wdv3, src 10.88.62.252
+to 10.88.162.0/23 lookup 4244 → wdv3, src 10.88.62.252
 ```
 
 不用全局 `proxy_arp`；只对这两个地址做定点代理，避免本机替整个网段应答 ARP。

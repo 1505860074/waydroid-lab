@@ -45,8 +45,8 @@ ensure_host_link wdb1 enp2s0 10.88.60.0/23 4250
 
 # 热点侧
 for s in 10.42.0.0/24; do ensure_link wdv1 "$s" 4243; done
-# 有线侧（机器人所在网段 + 我们所在网段）
-for s in 10.88.62.0/23 10.88.60.0/23; do ensure_link wdv3 "$s" 4244; done
+# 有线侧（机器人所在网段 + 我们所在网段 + 经公司路由可达的机器人网段）
+for s in 10.88.62.0/23 10.88.60.0/23 10.88.162.0/23; do ensure_link wdv3 "$s" 4244; done
 
 [ "$added" -gt 0 ] && exit 0
 exit 0

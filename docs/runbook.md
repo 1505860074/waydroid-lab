@@ -104,6 +104,7 @@ wdl net down [--rm-bridge]
 ```
 
 - 热点侧：容器 `wdv1=10.42.0.201/24`（table 4243）
-- 有线侧：容器 `wdv3=10.88.62.252/23`（table 4244，覆盖 `10.88.62.0/23` + `10.88.60.0/23`）
+- 有线侧：容器 `wdv3=10.88.62.252/23`（table 4244，覆盖 `10.88.62.0/23` + `10.88.60.0/23` + `10.88.162.0/23`）
+- 连不在上述网段的机器人时，把它的网段同时加进 `lib/net-up-all.sh`/`lib/net-down-all.sh` 的 `EXTRA_SUBNETS` 与 `lib/net-heal-rules.sh` 的有线侧列表，再执行 `wdl net up`（或 `wdl net heal`）
 - SSH 握手保护：宿主机 12222 端口（`waydroid-ssh-proxy.py`），由 net-up 的 iptables REDIRECT 接入
 - 关键自检：`wdl status` 里「容器内策略路由（pref 3000）」不能为空；为空时 `wdl net heal`

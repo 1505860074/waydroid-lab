@@ -47,7 +47,7 @@
           "path": "CHANGELOG.md",
           "role": "",
           "core": false,
-          "lines": 99
+          "lines": 108
         },
         {
           "path": "README.md",
@@ -191,19 +191,19 @@
           "path": "docs/architecture.md",
           "role": "",
           "core": false,
-          "lines": 99
+          "lines": 100
         },
         {
           "path": "docs/runbook.md",
           "role": "",
           "core": false,
-          "lines": 109
+          "lines": 110
         },
         {
           "path": "docs/troubleshooting.md",
           "role": "",
           "core": false,
-          "lines": 371
+          "lines": 378
         },
         {
           "path": "docs/verification.md",

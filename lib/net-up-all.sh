@@ -25,7 +25,7 @@ run_link hotspot \
 
 run_link wired \
     BR=wdb1 HIP=10.88.61.251 GIP=10.88.62.252 SUBNET=10.88.62.0/23 \
-    EXTRA_SUBNETS="10.88.60.0/23" \
+    EXTRA_SUBNETS="10.88.60.0/23 10.88.162.0/23" \
     UPIF=enp2s0 VHOST=wdv2 VGUEST=wdv3 TABLE=4244 \
     ONLINK_SUBNETS="10.88.60.0/23" HOST_TABLE=4250 STATE=/run/waydroid-lab-wired.state
 
